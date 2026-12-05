@@ -1,7 +1,11 @@
-"""Reachsmith Lead Engine CLI.
+"""Reachsmith Lead Engine CLI. Bu uygulama HICBIR ZAMAN e-posta gondermez.
 
-Ornek:
+Ornekler:
   python run.py --niche "commercial cleaning" --location "Phoenix, AZ" --limit 20 --source osm
+  python run.py --profile phoenix_cleaning
+  python run.py --profile phoenix_cleaning --dry-run
+  python run.py history
+  python run.py compare-apollo --apollo apollo.csv
 """
 from __future__ import annotations
 
@@ -14,9 +18,16 @@ from pathlib import Path
 
 import config
 from email_finder.verifier import get_verifier
-from pipeline import format_summary, run_pipeline
+from filters.exclude import ExcludeList
+from icp_profile import ProfileError, list_profiles, load_profile
+from pipeline import RunStats, estimate_run, format_summary, run_pipeline
+from signals.registry import get_registry
 from sources import REGISTRY, get_source
+from sources.base import parse_location
+from storage.cache import Cache
 from storage.db import make_session_factory
+from storage.history import format_history, list_runs
+from storage.usage import Budget
 
 
 def slug(s: str) -> str:
@@ -24,34 +35,137 @@ def slug(s: str) -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Niş + konum -> doğrulanmış karar verici e-posta listesi (CSV + SQLite)")
-    p.add_argument("--niche", required=True, help='örn. "commercial cleaning"')
-    p.add_argument("--location", required=True, help='örn. "Phoenix, AZ"')
-    p.add_argument("--limit", type=int, default=20, help="işlenecek en fazla firma (varsayılan 20)")
-    p.add_argument("--source", default="osm", choices=sorted(REGISTRY), help="lead kaynağı (varsayılan osm)")
-    p.add_argument("--verifier", default=None, help="auto|free|millionverifier|reoon|zerobounce (varsayılan .env VERIFIER)")
-    p.add_argument("--db", default=None, help="veritabanı URL'si (varsayılan .env DATABASE_URL)")
-    p.add_argument("--out", default=None, help="CSV yolu (varsayılan output/leads_<niş>_<konum>_<zaman>.csv)")
+    p = argparse.ArgumentParser(description="Nis + konum -> karar verici e-posta listesi (CSV + Excel + SQLite)")
+    p.add_argument("--profile", help=f"profiles/<ad>.yaml (mevcut: {', '.join(list_profiles()) or '-'})")
+    p.add_argument("--niche", help='orn. "commercial cleaning"')
+    p.add_argument("--location", help='orn. "Phoenix, AZ"')
+    p.add_argument("--limit", type=int, help="islenecek en fazla firma (konum basina; varsayilan 20)")
+    p.add_argument("--source", choices=sorted(REGISTRY), help="lead kaynagi (varsayilan osm)")
+    p.add_argument("--verifier", help="reoon|millionverifier|zerobounce|free|none|auto (varsayilan .env VERIFIER)")
+    p.add_argument("--db", help="veritabani URL'si (varsayilan .env DATABASE_URL)")
+    p.add_argument("--out", help="CSV yolu (varsayilan output/leads_<nis>_<konum>_<zaman>.csv); .xlsx ayni adla yazilir")
+    p.add_argument("--exclude", help="exclude.csv yolu (varsayilan ./exclude.csv varsa)")
+    p.add_argument("--include-chains", action="store_true", help="zincir/franchise firmalari da ciktiya dahil et")
+    p.add_argument("--no-xlsx", action="store_true", help="Excel ciktisi uretme")
+    p.add_argument("--no-cache", action="store_true", help="onbellegi kullanma")
+    p.add_argument("--grid", type=int, default=1, help="Places buyuk bolge taramasi: n x n hucre (varsayilan 1)")
+    p.add_argument("--dry-run", action="store_true", help="istek atmadan tahmini istek/kredi/maliyeti goster")
     p.add_argument("-v", "--verbose", action="store_true")
     return p
 
 
+def cmd_history(argv: list[str]) -> int:
+    p = argparse.ArgumentParser(prog="run.py history", description="Calistirma gecmisi")
+    p.add_argument("--limit", type=int, default=30)
+    p.add_argument("--db")
+    a = p.parse_args(argv)
+    with make_session_factory(a.db)() as s:
+        print(format_history(list_runs(s, a.limit)))
+    return 0
+
+
+def cmd_compare_apollo(argv: list[str]) -> int:
+    from tools.compare_apollo import append_to_results, compare, ours_from_db, read_side, render_markdown
+    p = argparse.ArgumentParser(prog="run.py compare-apollo",
+                                description="Apollo CSV'sini bizim ciktimizla domain bazinda karsilastir -> RESULTS.md")
+    p.add_argument("--apollo", required=True, help="Apollo'dan export edilen CSV")
+    p.add_argument("--ours", help="bizim CSV (varsayilan: veritabanindaki tum firmalar/e-postalar)")
+    p.add_argument("--db")
+    p.add_argument("--results", default="RESULTS.md")
+    a = p.parse_args(argv)
+    apollo = read_side(a.apollo)
+    if a.ours:
+        ours = read_side(a.ours)
+        ours_name = a.ours
+    else:
+        with make_session_factory(a.db)() as s:
+            ours = ours_from_db(s)
+        ours_name = "veritabani"
+    c = compare(apollo, ours)
+    md = render_markdown(c, Path(a.apollo).name, ours_name)
+    append_to_results(md, a.results)
+    print(md)
+    print(f"\n-> {a.results} dosyasina eklendi.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "history":
+        return cmd_history(argv[1:])
+    if argv and argv[0] == "compare-apollo":
+        return cmd_compare_apollo(argv[1:])
     args = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
-    if args.limit < 1:
-        print("--limit en az 1 olmali", file=sys.stderr)
-        return 2
+
+    profile = None
     try:
-        source = get_source(args.source)
-        verifier = get_verifier(args.verifier)
+        if args.profile:
+            profile = load_profile(args.profile)
+    except ProfileError as exc:
+        print(f"Hata: {exc}", file=sys.stderr)
+        return 2
+    niche = args.niche or (profile.niche if profile else None)
+    locations = [args.location] if args.location else (profile.locations if profile else [])
+    if not niche or not locations:
+        print("Hata: --niche ve --location (veya --profile) gerekli", file=sys.stderr)
+        return 2
+    limit = args.limit or (profile.limit if profile else 20)
+    source_name = args.source or (profile.source if profile else "osm")
+    verifier_name = args.verifier or (profile.verifier if profile and profile.verifier else None)
+    if limit < 1:
+        print("Hata: --limit en az 1 olmali", file=sys.stderr)
+        return 2
+
+    sf = make_session_factory(args.db)
+    budget = Budget(sf)
+    try:
+        if args.dry_run:  # tahmin icin anahtar gerekmez
+            source = REGISTRY[source_name]()
+            try:
+                verifier = get_verifier(verifier_name, budget)
+            except RuntimeError:
+                verifier = get_verifier("none", budget)
+                print(f"(dry-run: '{verifier_name}' anahtari yok; dogrulama kredisi tahmini atlandi)")
+        else:
+            source = get_source(source_name)
+            verifier = get_verifier(verifier_name, budget)
     except (RuntimeError, ValueError) as exc:
         print(f"Hata: {exc}", file=sys.stderr)
         return 2
-    out = args.out or str(Path("output") / f"leads_{slug(args.niche)}_{slug(args.location)}_{datetime.now():%Y%m%d_%H%M%S}.csv")
-    print(f"Kaynak: {source.name} | Dogrulayici: {verifier.name} | DB: {args.db or config.DATABASE_URL}")
-    stats = run_pipeline(args.niche, args.location, args.limit, source, verifier, make_session_factory(args.db), out_path=out)
-    print(format_summary(stats))
+    source.budget = budget
+    if hasattr(source, "grid"):
+        source.grid = args.grid
+
+    if args.dry_run:
+        print(f"[DRY-RUN] kaynak={source.name} dogrulayici={verifier.name} niche='{niche}' konumlar={locations} limit={limit}")
+        for loc in locations:
+            est = estimate_run(limit, source.name, verifier.name, budget, args.grid)
+            print(f"  {loc}:")
+            for line in est["lines"]:
+                print("   -", line)
+            for w in est["warnings"]:
+                print("   ! UYARI:", w)
+        print("Hicbir istek atilmadi, veritabanina yazilmadi.")
+        return 0
+
+    exclude_path = args.exclude or ("exclude.csv" if Path("exclude.csv").exists() else None)
+    exclude = ExcludeList.load(exclude_path)
+    cache = Cache(sf, enabled=not args.no_cache)
+    print(f"Kaynak: {source.name} | Dogrulayici: {verifier.name} | DB: {args.db or config.DATABASE_URL} | "
+          f"exclude: {len(exclude)} kayit | zincir: {'dahil' if args.include_chains else 'haric'}")
+    include_chains = args.include_chains
+    for loc in locations:
+        stem = Path(args.out).with_suffix("") if args.out and len(locations) == 1 else \
+            Path("output") / f"{slug(profile.name if profile else niche)}_{slug(loc)}_{datetime.now():%Y%m%d_%H%M%S}"
+        out_csv = Path(args.out) if args.out and len(locations) == 1 else stem.with_suffix(".csv")
+        registry = get_registry(parse_location(loc)[1])
+        stats = run_pipeline(
+            niche, loc, limit, source, verifier, sf, out_path=str(out_csv),
+            xlsx_path=None if args.no_xlsx else str(out_csv.with_suffix(".xlsx")), budget=budget, exclude=exclude,
+            cache=cache, registry=registry, profile=profile, include_chains=include_chains,
+            hints=profile.hints if profile else None, grid=args.grid)
+        print(format_summary(stats))
     return 0
 
 

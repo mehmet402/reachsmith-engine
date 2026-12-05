@@ -1,0 +1,79 @@
+# Bilinen ulusal/cok subeli markalar (kucuk harf; ad veya domain icinde kelime olarak eslesir).
+# Kendi eklemelerini serbestce yap. '#' yorumdur.
+# --- temizlik / bina hizmetleri ---
+servicemaster
+servpro
+jani-king
+jani king
+coverall
+jan-pro
+janpro
+anago
+vanguard cleaning
+the cleaning authority
+merry maids
+molly maid
+maid brigade
+two maids
+stanley steemer
+chem-dry
+chem dry
+heaven's best
+zerorez
+abm
+sodexo
+aramark
+cintas
+unifirst
+buildingstars
+swisher
+office pride
+jani-king
+# --- hukuk ---
+morgan & morgan
+morgan and morgan
+forthepeople
+jacoby & meyers
+legalzoom
+legalshield
+dla piper
+kirkland & ellis
+greenberg traurig
+squire patton boggs
+holland & hart
+fennemore
+snell & wilmer
+lewis roca
+jones day
+fisher phillips
+littler mendelson
+ogletree
+jackson lewis
+husch blackwell
+polsinelli
+dentons
+k&l gates
+mcguirewoods
+winston & strawn
+sidley austin
+reed smith
+baker mckenzie
+# --- muhasebe / sigorta / emlak ---
+h&r block
+hr block
+jackson hewitt
+liberty tax
+state farm
+allstate
+farmers insurance
+edward jones
+re/max
+remax
+keller williams
+coldwell banker
+century 21
+# --- OSM'de yanlis eslesebilen buyuk perakende / yakit ---
+circle k
+7-eleven
+walmart
+chevron

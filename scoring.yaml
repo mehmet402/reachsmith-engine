@@ -1,0 +1,61 @@
+# Skor agirliklari ve top_signal ifadeleri. Kolayca degistir; profil YAML'inde `weights:` ile ezilebilir.
+# Skor = acik sinyallerin agirliklari toplami + iletisim kalitesi puani (0-100'e sinirlanir).
+# Sinyal "var" = pazarlama/otomasyon FIRSATI var demektir (ornegin online randevu YOK).
+language: en            # en | tr  (SIGNAL_LANG ortam degiskeni ile de secilir)
+
+thresholds:
+  low_reviews: 25       # yorum sayisi bunun altindaysa
+  low_rating: 4.2       # puan bunun altindaysa
+  stale_years: 2        # telif yili bu kadar yil veya daha eskiyse
+  new_business_months: 24
+
+signals:
+  hiring_open_positions:
+    weight: 16
+    en: "has open job listings (careers page / hiring banner)"
+    tr: "kariyer sayfasında açık ilan var"
+  no_online_booking:
+    weight: 12
+    en: "no online booking or scheduling on the website"
+    tr: "online randevu/rezervasyon yok"
+  new_business:
+    weight: 10
+    en: "new business (registered {months} months ago)"
+    tr: "yeni kurulmuş firma ({months} ay önce kaydolmuş)"
+  stale_site:
+    weight: 10
+    en: "website not updated since {year}"
+    tr: "site {year}'dan beri güncellenmemiş"
+  not_mobile_friendly:
+    weight: 7
+    en: "website is not mobile-friendly"
+    tr: "site mobil uyumlu değil"
+  no_live_chat:
+    weight: 6
+    en: "no live chat on the website"
+    tr: "sitede canlı chat yok"
+  low_reviews:
+    weight: 6
+    en: "only {reviews} Google reviews"
+    tr: "Google'da sadece {reviews} yorum var"
+  no_ssl:
+    weight: 5
+    en: "website has no SSL (not https)"
+    tr: "sitede SSL yok (https değil)"
+  low_rating:
+    weight: 5
+    en: "Google rating is {rating}"
+    tr: "Google puanı {rating}"
+  no_contact_form:
+    weight: 4
+    en: "no contact form on the website"
+    tr: "sitede iletişim formu yok"
+
+# Iletisim kalitesi (sinyal degil; top_signal'e girmez)
+contact:
+  decision_maker_yes: 8      # sahip/kurucu/baskan/yonetici ortak bulundu
+  decision_maker_maybe: 4
+  email_valid: 7             # ucretli dogrulayici: valid
+  email_catch_all: 3
+  email_mx_ok: 3
+  email_unverified: 0

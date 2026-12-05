@@ -1,0 +1,11 @@
+description: Denver hukuk burolari (kucuk/orta)
+niche: law firm
+locations:
+  - "Denver, CO"
+source: osm
+limit: 20
+keywords: ["attorney at law", "law office"]
+target_titles: ["managing partner", founder, owner, partner, principal]
+filters:
+  exclude_chains: true
+  min_score: 0

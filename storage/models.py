@@ -24,6 +24,13 @@ class Run(Base):
     limit: Mapped[int] = mapped_column(Integer, default=0)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    profile: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    found: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    processed: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    emails_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    usage_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # harcanan istek/kredi
+    cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    dry_run: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
 
 class Company(Base):
@@ -43,10 +50,18 @@ class Company(Base):
     source: Mapped[str] = mapped_column(String(50), default="")
     source_id: Mapped[str] = mapped_column(String(200), default="")  # OSM id / Places place_id
     crawl_ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_chain: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)
+    chain_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    score_reasons: Mapped[str | None] = mapped_column(Text, nullable=True)
+    top_signal: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     found_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     contacts: Mapped[list["Contact"]] = relationship(back_populates="company", cascade="all, delete-orphan")
     emails: Mapped[list["LeadEmail"]] = relationship(back_populates="company", cascade="all, delete-orphan")
     costs: Mapped[list["CostEvent"]] = relationship(back_populates="company", cascade="all, delete-orphan")
+    sources: Mapped[list["CompanySource"]] = relationship(back_populates="company", cascade="all, delete-orphan")
+    signals: Mapped[list["Signal"]] = relationship(back_populates="company", cascade="all, delete-orphan")
 
 
 class Contact(Base):
@@ -98,3 +113,42 @@ class UsageEvent(Base):
     units: Mapped[int] = mapped_column(Integer, default=1)  # iade icin negatif olabilir
     run_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
+class CompanySource(Base):
+    """Bir firmanin hangi kaynaklardan geldigi (domain tek kayit; kaynaklar birlesir)."""
+    __tablename__ = "company_sources"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    source: Mapped[str] = mapped_column(String(50))
+    source_id: Mapped[str] = mapped_column(String(200), default="")  # OSM id / place_id
+    run_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    company: Mapped[Company] = relationship(back_populates="sources")
+
+
+class Signal(Base):
+    __tablename__ = "signals"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    name: Mapped[str] = mapped_column(String(50))
+    weight: Mapped[float] = mapped_column(Float, default=0)
+    detail: Mapped[str] = mapped_column(String(300), default="")
+    company: Mapped[Company] = relationship(back_populates="signals")
+
+
+class SiteCache(Base):
+    """Taranan sitenin (firmanin kendi icerigi) onbellegi; TTL ile gecerli."""
+    __tablename__ = "site_cache"
+    domain: Mapped[str] = mapped_column(String(255), primary_key=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    payload: Mapped[str] = mapped_column(Text)
+
+
+class SearchCache(Base):
+    """Kaynak arama sonuclari onbellegi. Places icin yalnizca place_id + website (bkz. DECISIONS)."""
+    __tablename__ = "search_cache"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    source: Mapped[str] = mapped_column(String(50))
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    payload: Mapped[str] = mapped_column(Text)

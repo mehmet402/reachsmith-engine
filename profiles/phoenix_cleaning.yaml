@@ -1,0 +1,12 @@
+description: Phoenix bolgesi ticari temizlik (OSM ile ucretsiz)
+niche: commercial cleaning
+locations:
+  - "Phoenix, AZ"
+source: osm
+limit: 20
+keywords: [janitorial, "office cleaning"]
+target_titles: [owner, founder, president, "general manager", "operations manager"]
+filters:
+  exclude_chains: true
+  require_decision_maker: false
+  min_score: 0

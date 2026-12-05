@@ -67,9 +67,13 @@ class EmailFinder:
         self.checks += 1
         return self.verifier.verify(email)
 
-    def find(self, site_emails: dict[str, str], company_domain: str, dm: DecisionMaker | None) -> list[EmailLead]:
+    def find(self, site_emails: dict[str, str], company_domain: str, dm: DecisionMaker | None,
+             blocked=None) -> list[EmailLead]:
+        """blocked(email)->bool: exclude listesi; engelli adresler dogrulanmaz (kredi harcanmaz)."""
+        blocked = blocked or (lambda e: False)
         leads: list[EmailLead] = []
         have: set[str] = set()
+        site_emails = {e: u for e, u in site_emails.items() if not blocked(e)}
         on_domain = [e for e in site_emails if _on_domain(e, company_domain)]
         # once karar vericiye ait, sonra kisisel, en son rol adresleri; en cok max_per_company+2 dogrula
         on_domain.sort(key=lambda e: (not (dm and dm.first_name and _matches_person(e, dm)), is_role_address(e)))
@@ -84,14 +88,16 @@ class EmailFinder:
             have.add(email)
         has_dm = dm is not None and dm.first_name and dm.icp_fit in ("yes", "maybe")
         if has_dm and not any(l.for_decision_maker and l.status in GOOD_STATUSES for l in leads):  # kredi tasarrufu
-            leads += self._pattern_leads(dm, company_domain, list(site_emails), have)
+            leads += self._pattern_leads(dm, company_domain, list(site_emails), have, blocked)
         leads = [l for l in leads if l.status in GOOD_STATUSES]
         leads.sort(key=lambda l: (STATUS_RANK[l.status] > 2, not l.for_decision_maker, l.is_role,
                                   STATUS_RANK[l.status], l.source != "website"))
         return leads[: self.max_per_company]
 
-    def _pattern_leads(self, dm: DecisionMaker, domain: str, site_emails: list[str], have: set[str]) -> list[EmailLead]:
-        cands = [(e, p) for e, p in generate_candidates(dm.first_name, dm.last_name, domain) if e not in have]
+    def _pattern_leads(self, dm: DecisionMaker, domain: str, site_emails: list[str], have: set[str],
+                       blocked=lambda e: False) -> list[EmailLead]:
+        cands = [(e, p) for e, p in generate_candidates(dm.first_name, dm.last_name, domain)
+                 if e not in have and not blocked(e)]
         favored = infer_pattern(site_emails, domain)
         if favored:  # sitedeki kalıp öne
             cands.sort(key=lambda c: c[1] != favored)

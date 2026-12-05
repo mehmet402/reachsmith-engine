@@ -199,7 +199,7 @@ def candidate_from_email(emails: dict[str, str]) -> DecisionMaker | None:
     return None
 
 
-def find_decision_makers(site: SiteData) -> list[DecisionMaker]:
+def find_decision_makers(site: SiteData, target_titles: list[str] | None = None) -> list[DecisionMaker]:
     """Puana gore azalan sirali, tekrarsiz aday listesi. Hic aday yoksa bos liste."""
     src_bonus = {"jsonld": 3.0, "text-line": 2.0, "text-card": 1.5, "sentence": 1.0}
     page_bonus = {"team": 1.0, "about": 0.8, "home": 0.3, "contact": 0.2}
@@ -207,6 +207,7 @@ def find_decision_makers(site: SiteData) -> list[DecisionMaker]:
     for p in site.pages:
         cands += candidates_from_jsonld(p) + candidates_from_text(p)
     best: dict[tuple[str, str], DecisionMaker] = {}
+    targets = [t.lower() for t in (target_titles or [])]
     for c in cands:
         tier = tier_of(c.title)
         if tier == 3:
@@ -214,6 +215,8 @@ def find_decision_makers(site: SiteData) -> list[DecisionMaker]:
         kind = c.reason.rsplit("(", 1)[-1].rstrip(")")
         c.score = (3 - tier) * 10 + src_bonus.get(c.source, 0) + page_bonus.get(kind, 0)
         c.icp_fit = "yes" if tier == 1 else "maybe"
+        if targets and any(t in c.title.lower() for t in targets):
+            c.score += 5  # profildeki hedef unvanlar one cikar
         k = (c.first_name.lower(), c.last_name.lower())
         if k not in best or c.score > best[k].score:
             best[k] = c
@@ -223,8 +226,8 @@ def find_decision_makers(site: SiteData) -> list[DecisionMaker]:
     return ranked
 
 
-def find_decision_maker(site: SiteData) -> DecisionMaker:
-    ranked = find_decision_makers(site)
+def find_decision_maker(site: SiteData, target_titles: list[str] | None = None) -> DecisionMaker:
+    ranked = find_decision_makers(site, target_titles)
     if ranked:
         return ranked[0]
     return DecisionMaker("", "", "", "no", "sitede isim+unvan bulunamadi", "none")
