@@ -7,9 +7,9 @@
 - [x] 4. extract: kural tabanlı karar verici (JSON-LD, "Ad, Unvan", kart yapısı, cümle kalıpları, e-posta yedeği); gerçek sitelerde denendi
 - [x] 5. email_finder: kalıplar, site e-postaları, FreeVerifier (sözdizimi+MX), MillionVerifier/Reoon/ZeroBounce iskeletleri (anahtarsız devre dışı)
 - [x] 6. storage: modeller (runs/companies/contacts/emails/cost_events), domain dedup, CSV export
+- [x] 7. pipeline.py + run.py (CLI): tekrar ayıklama, limit üstüne çıkmaz, Places alanları saklama kuralı, maliyet kaydı
 
 ## Sıradaki
-- [ ] 7. pipeline + run.py
 - [ ] 8. Gerçek denemeler (Phoenix/commercial cleaning, Denver/law firm; limit 20) -> RESULTS.md
 - [ ] 9. README.md, son PROGRESS.md
 
