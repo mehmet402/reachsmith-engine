@@ -30,3 +30,42 @@ CSV'ler: `output/phoenix_cleaning.csv`, `output/denver_law.csv` (git'e girmez; `
 - **"MX geçti" = 15/15 ama bu zayıf bir kanıt:** MX kontrolü yalnızca *alan adının* posta alıp almadığına bakar; gerçek bir alan adında her adres geçer. Yani `mx_ok` bir posta kutusunun var olduğunu **göstermez**. Özellikle `email_source=pattern` satırları (4 adet) tahmindir; gönderim öncesi ücretli doğrulama şart.
 - **Apollo ile kıyas yapılamadı** ("Bitti" ölçütü 2 ve 3): doğrulanmış (valid) e-posta oranı ancak ücretli doğrulayıcıyla ölçülebilir; maliyet şu an $0 ama anlamlı bir lead başı maliyet için doğrulama + (Places kullanılırsa) arama maliyeti girmeli.
 - **OSM kapsamı sınırlı:** OSM'de web sitesi olan işletme sayısı Google Places'e göre çok daha az (Phoenix temizlikte 30). Ayrıca niş eşlemesi ad-regex'e dayanıyor; "commercial cleaning" sonuçlarında çamaşırhane/benzin istasyonu gibi alakasız kayıtlar kalabiliyor. Google Places eklenince hacim ve isabet belirgin artar.
+
+## Aşama 3 denemesi — sinyaller ve skor (2026-12-06)
+
+Komutlar (anahtar yok → yalnızca OSM, doğrulama ücretsiz MX, 20'şer firma, temiz DB; Places/Reoon'a istek atılmadı):
+
+```powershell
+python run.py --profile phoenix_cleaning
+python run.py --profile denver_law
+```
+
+| | Phoenix / commercial cleaning | Denver / law firm |
+|---|---|---|
+| OSM'den bulunan firma / işlenen | 30 / 20 | 40 / 20 |
+| Zincir olarak elenen | 2 (Circle K ve bir bilinen marka) | 1 (Morgan & Morgan — OSM `brand` etiketi) |
+| Sitesi açılan (zincir değil) | 10 | 10 |
+| CSV'ye giren e-posta / firma | 4 / 4 | 8 / 5 |
+| Skor dağılımı (taranan, zincir olmayan 10 firma) | 0: 1 · 1–19: 4 · 20–39: 5 · 40+: 0 | 0: 0 · 1–19: 5 · 20–39: 5 · 40+: 0 |
+| En yüksek skor | 37 | 37 |
+
+Sinyal sayıları (10 taranan firma içinde): 
+
+| Sinyal | Phoenix | Denver |
+|---|---|---|
+| no_live_chat | 7 | 7 |
+| no_online_booking | 5 | 7 |
+| hiring_open_positions | 2 | 2 |
+| stale_site | 2 | 0 |
+| no_contact_form | 2 | 1 |
+| new_business | 0 (AZ sicili iskelet) | 0 |
+| low_reviews / low_rating | — (OSM'de puan/yorum yok) | — |
+| not_mobile_friendly / no_ssl | 0 | 0 |
+
+Okuma:
+- **Sinyaller gerçek sayfalardan geliyor ve elle kontrol ettiğim 4 "açık ilan" sinyali (Otten Johnson, McDivitt, Greater Phoenix Cleaning, Legion of Clean) gerçekten işe alım yapan firmalar** (kariyer sayfası / "Apply Now" / "Job Openings").
+- Skor tavanı 37: bu örnekte hiçbir firma 40'ı geçmedi çünkü Google puan/yorum (Places gerektirir), yeni kuruluş (CO sicili) ve doğrulanmış e-posta (ücretli doğrulayıcı gerektirir) puanları devrede değil. Anahtarlarla skor aralığı genişler; ağırlıkları `scoring.yaml`'den ayarla.
+- `top_signal` örnekleri: "has open job listings (careers page / hiring banner)", "no online booking or scheduling on the website", "website not updated since 2019". Dil `SIGNAL_LANG=tr` ile Türkçe olur.
+- **Colorado sicil adapter'ı canlı doğrulandı** (Wolf Law LLC → 2012'de kurulmuş, 170 ay → sinyal yok; dün kurulan bir LLC → 0 ay → `new_business` üretir). Denver örneğindeki firmalar köklü olduğu için bu sinyal çıkmadı; adapter hatası değil.
+- Site açılma oranı yine ~%50 (403/ölü alan adı). Zincir filtresi gerçek kayıtlarda çalıştı: Circle K, bilinen markalar ve Morgan & Morgan taranmadan/ kredi harcamadan elendi.
+- **Eksik/doğrulanmamış:** Places ve Reoon gerçek API ile denenmedi (anahtar yok). `mx_ok` hâlâ posta kutusu kanıtı değildir.
