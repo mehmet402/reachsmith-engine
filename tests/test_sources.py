@@ -90,3 +90,27 @@ def test_overpass_retries_on_busy_then_succeeds():
     responses.add(responses.POST, OVERPASS_URLS[0], json={"elements": [{"id": 1}]})
     src = OSMSource(gap=0, backoff=0)
     assert src._overpass("q") == [{"id": 1}]
+
+
+@responses.activate
+def test_places_request_cap_and_field_mask():
+    from storage.usage import Budget
+    for i in range(5):
+        responses.add(responses.POST, SEARCH_URL, json={
+            "places": [{"id": f"p{i}", "displayName": {"text": "A"}, "websiteUri": f"https://s{i}.com"}],
+            "nextPageToken": "t"})
+    src = GooglePlacesSource(api_key="k")
+    src.budget = Budget(None, run_limits={"places": 2}, monthly_limits={"google_places": 1000},
+                        free_quota={"google_places": 1000})
+    res = src.search("law firm", "Denver, CO", 50)
+    assert len(res) == 2 and src.requests_made == 2 and len(responses.calls) == 2  # 3. istek atilmadi
+    assert any("doldu" in w for w in src.warnings)
+    mask = responses.calls[0].request.headers["X-Goog-FieldMask"]
+    assert "places.websiteUri" in mask and "places.reviews" not in mask and "places.photos" not in mask
+    assert src.budget.run_usd["google_places"] == 0  # ucretsiz kota icinde
+
+
+def test_niche_rule_hints_merge():
+    r = niche_rule("law firm", {"keywords": ["attorney at law"], "osm_tags": ["office=notary"], "exclude_regex": "bail"})
+    assert "office=notary" in r["tags"] and "attorney" in r["extra_regex"] and "bail" in r["exclude_regex"]
+    assert 'name"~"(^|[^A-Za-z])(attorney' in build_overpass_query((1, 2, 3, 4), r, 5)

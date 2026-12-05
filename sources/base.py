@@ -46,6 +46,7 @@ class Company:
     # True ise (Google Places) place_id disindaki alanlar kalici saklanmaz;
     # ad/telefon/adres firmanin kendi sitesinden doldurulur.
     restricted: bool = False
+    brand: str = ""  # OSM brand etiketi (zincir tespiti icin)
 
     @property
     def domain(self) -> str:
@@ -57,14 +58,17 @@ class LeadSource(ABC):
 
     def __init__(self) -> None:
         self.cost_usd: float = 0.0  # bu kaynagin toplam harcamasi
+        self.budget = None  # storage.usage.Budget; None = sinirsiz
+        self.warnings: list[str] = []
 
     @abstractmethod
     def is_available(self) -> bool:
         """Anahtar vb. yoksa False -> kaynak devre disi."""
 
     @abstractmethod
-    def search(self, niche: str, location: str, limit: int) -> list[Company]:
-        """Web sitesi olan firmalari dondur (en fazla `limit`)."""
+    def search(self, niche: str, location: str, limit: int, hints: dict | None = None) -> list[Company]:
+        """Web sitesi olan firmalari dondur (en fazla `limit`).
+        hints (profil): keywords, osm_tags, exclude_regex."""
 
 
 def parse_location(location: str) -> tuple[str, str]:

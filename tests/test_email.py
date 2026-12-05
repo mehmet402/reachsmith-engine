@@ -107,7 +107,7 @@ def test_finder_caps_emails_per_company():
     emails = {f"p{i}@x.com": "u" for i in range(10)}
     v = StubVerifier({e: "mx_ok" for e in emails})
     f = EmailFinder(v, max_per_company=3)
-    assert len(f.find(emails, "x.com", None)) == 3 and f.checks == 5
+    assert len(f.find(emails, "x.com", None)) == 3 and f.checks == 3  # 3 dogrulanmis adreste durur (kredi tasarrufu)
 
 
 def test_nickname_email_counts_as_decision_maker_email():

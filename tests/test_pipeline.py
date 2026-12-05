@@ -19,7 +19,7 @@ class FakeSource(LeadSource):
         self.companies, self.cost_usd = companies, cost
 
     def is_available(self): return True
-    def search(self, niche, location, limit): return self.companies[:limit]
+    def search(self, niche, location, limit, hints=None): return self.companies[:limit]
 
 
 class FakeVerifier:

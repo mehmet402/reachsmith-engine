@@ -32,7 +32,20 @@ def load_niche_map() -> dict:
     return {k.lower(): v for k, v in data.items() if not k.startswith("_")}
 
 
-def niche_rule(niche: str) -> dict:
+def niche_rule(niche: str, hints: dict | None = None) -> dict:
+    """Nis kurali; hints (profil): keywords -> ek ad kelimeleri, osm_tags -> ek etiketler, exclude_regex."""
+    rule = dict(_base_rule(niche))
+    hints = hints or {}
+    rule["tags"] = list(rule.get("tags", [])) + list(hints.get("osm_tags", []))
+    kws = [k.strip() for k in hints.get("keywords", []) if k.strip()]
+    if kws:
+        rule["extra_regex"] = "(^|[^A-Za-z])(" + "|".join(re.escape(k) for k in kws) + ")"
+    if hints.get("exclude_regex"):
+        rule["exclude_regex"] = "|".join(x for x in (rule.get("exclude_regex"), hints["exclude_regex"]) if x)
+    return rule
+
+
+def _base_rule(niche: str) -> dict:
     """Niş icin etiket + ad regex'i. Eslesme yoksa niş kelimelerinden uretir."""
     niche_l = niche.strip().lower()
     rules = load_niche_map()
@@ -50,9 +63,9 @@ def build_overpass_query(bbox: tuple[float, float, float, float], rule: dict, li
     for tag in rule.get("tags", []):
         k, v = tag.split("=", 1)
         parts.append(f'nwr["{k}"="{v}"]{has_site}{box};')
-    rx = rule.get("name_regex")
-    if rx:
-        parts.append(f'nwr["name"~"{rx}",i]{has_site}{box};')
+    for rx in (rule.get("name_regex"), rule.get("extra_regex")):
+        if rx:
+            parts.append(f'nwr["name"~"{rx}",i]{has_site}{box};')
     body = "".join(parts)
     return f"[out:json][timeout:60];({body});out center tags {limit};"
 
@@ -112,9 +125,9 @@ class OSMSource(LeadSource):
                 time.sleep(self.backoff * 2**attempt)
         raise RuntimeError(f"Overpass sorgusu basarisiz (sunucular mesgul olabilir, biraz sonra tekrar dene): {last_err}")
 
-    def search(self, niche: str, location: str, limit: int) -> list[Company]:
+    def search(self, niche: str, location: str, limit: int, hints: dict | None = None) -> list[Company]:
         bbox = self.geocode(location)
-        rule = niche_rule(niche)
+        rule = niche_rule(niche, hints)
         if not rule.get("tags") and not rule.get("name_regex"):
             raise ValueError(f"Nis icin arama kriteri uretilemedi: {niche!r}")
         elements = self._overpass(build_overpass_query(bbox, rule, limit * 3))
@@ -160,6 +173,7 @@ class OSMSource(LeadSource):
                     category=t.get("office") or t.get("craft") or t.get("shop") or t.get("amenity") or niche,
                     source="osm",
                     source_id=f"{el.get('type', 'node')}/{el.get('id')}",
+                    brand=t.get("brand") or t.get("brand:wikidata") or "",
                     lat=el.get("lat", center.get("lat")),
                     lon=el.get("lon", center.get("lon")),
                 )

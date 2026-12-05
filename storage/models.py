@@ -87,3 +87,14 @@ class CostEvent(Base):
     units: Mapped[float] = mapped_column(Float, default=0)
     usd: Mapped[float] = mapped_column(Float, default=0)
     company: Mapped[Company | None] = relationship(back_populates="costs")
+
+
+class UsageEvent(Base):
+    """Harici servis kullanimi (kota sayaci): places istegi, dogrulama kredisi..."""
+    __tablename__ = "usage_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    service: Mapped[str] = mapped_column(String(50), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    units: Mapped[int] = mapped_column(Integer, default=1)  # iade icin negatif olabilir
+    run_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
