@@ -39,7 +39,7 @@ def niche_rule(niche: str) -> dict:
     if niche_l in rules:
         return rules[niche_l]
     words = [w for w in re.split(r"[^a-z0-9]+", niche_l) if len(w) > 2]
-    return {"tags": [], "name_regex": "|".join(re.escape(w) for w in words)}
+    return {"tags": [], "name_regex": "(^|[^A-Za-z])(" + "|".join(re.escape(w) for w in words) + ")"}
 
 
 def build_overpass_query(bbox: tuple[float, float, float, float], rule: dict, limit: int) -> str:
@@ -113,11 +113,22 @@ class OSMSource(LeadSource):
         if not rule.get("tags") and not rule.get("name_regex"):
             raise ValueError(f"Nis icin arama kriteri uretilemedi: {niche!r}")
         elements = self._overpass(build_overpass_query(bbox, rule, limit * 3))
-        return self.parse_elements(elements, location, niche, limit)
+        return self.parse_elements(elements, location, niche, limit, rule)
 
     @staticmethod
-    def parse_elements(elements: list[dict], location: str, niche: str, limit: int) -> list[Company]:
+    def parse_elements(
+        elements: list[dict], location: str, niche: str, limit: int, rule: dict | None = None
+    ) -> list[Company]:
         loc_city, loc_state = parse_location(location)
+        rule = rule or {}
+        exclude = re.compile(rule["exclude_regex"], re.I) if rule.get("exclude_regex") else None
+        want = [tuple(t.split("=", 1)) for t in rule.get("tags", [])]
+
+        def tag_hit(el: dict) -> bool:  # etiketle eslesenler (guvenilir) one alinir
+            t = el.get("tags", {})
+            return any(t.get(k) == v for k, v in want)
+
+        elements = sorted(elements, key=lambda el: not tag_hit(el))
         out: list[Company] = []
         seen: set[str] = set()
         for el in elements:
@@ -125,7 +136,7 @@ class OSMSource(LeadSource):
             site = normalize_website(t.get("website") or t.get("contact:website"))
             dom = domain_of(site)
             name = t.get("name")
-            if not (name and dom) or dom in seen:
+            if not (name and dom) or dom in seen or (exclude and exclude.search(name)):
                 continue
             seen.add(dom)
             street = " ".join(x for x in (t.get("addr:housenumber"), t.get("addr:street")) if x)

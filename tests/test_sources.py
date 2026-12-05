@@ -71,3 +71,13 @@ def test_google_places_search_pagination_and_cost():
 def test_grid_cells_cover_bbox():
     cells = grid_cells((0, 0, 10, 10), 2)
     assert len(cells) == 4 and cells[0] == (0, 0, 5, 5) and cells[-1] == (5, 5, 10, 10)
+
+
+def test_exclude_regex_and_tag_priority():
+    rule = niche_rule("law firm")
+    els = [
+        {"type": "node", "id": 1, "tags": {"name": "Metro Law Enforcement Credit Union", "website": "cu.com"}},
+        {"type": "node", "id": 2, "tags": {"name": "Smith Partners", "website": "smith.com", "office": "lawyer"}},
+    ]
+    out = OSMSource.parse_elements(els, "Denver, CO", "law firm", 10, rule)
+    assert [c.domain for c in out] == ["smith.com"]

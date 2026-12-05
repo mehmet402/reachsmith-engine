@@ -1,13 +1,67 @@
 {
-  "_comment": "Nis -> OSM etiket eslemesi. Kod nise bagimsizdir; yeni nis icin buraya satir ekle. Eslesme yoksa niş kelimelerinden ad (name) regex'i uretilir.",
-  "law firm":            {"tags": ["office=lawyer"], "name_regex": "law|attorney|legal|esq"},
-  "lawyer":              {"tags": ["office=lawyer"], "name_regex": "law|attorney|legal|esq"},
-  "commercial cleaning": {"tags": ["office=cleaning", "craft=cleaning", "shop=laundry"], "name_regex": "clean|janitor|maid|custodial|sanitation"},
-  "accounting firm":     {"tags": ["office=accountant"], "name_regex": "account|cpa|tax|bookkeep"},
-  "real estate agency":  {"tags": ["office=estate_agent"], "name_regex": "realty|real estate|properties"},
-  "insurance agency":    {"tags": ["office=insurance"], "name_regex": "insurance"},
-  "dentist":             {"tags": ["amenity=dentist"], "name_regex": "dent|orthodont"},
-  "hvac":                {"tags": ["craft=hvac"], "name_regex": "hvac|heating|cooling|air conditioning"},
-  "roofing":             {"tags": ["craft=roofer"], "name_regex": "roof"},
-  "plumber":             {"tags": ["craft=plumber"], "name_regex": "plumb"}
+ "_comment": "Nis -> OSM etiket eslemesi. Kod nise bagimsizdir; yeni nis icin buraya satir ekle. Eslesme yoksa ni\u015f kelimelerinden ad (name) regex'i uretilir.",
+ "law firm": {
+  "tags": [
+   "office=lawyer"
+  ],
+  "name_regex": "(^|[^A-Za-z])(law|attorney|legal|esq)",
+  "exclude_regex": "enforcement|credit union|school|illegal|bail"
+ },
+ "lawyer": {
+  "tags": [
+   "office=lawyer"
+  ],
+  "name_regex": "(^|[^A-Za-z])(law|attorney|legal|esq)",
+  "exclude_regex": "enforcement|credit union|school|illegal|bail"
+ },
+ "commercial cleaning": {
+  "tags": [
+   "office=cleaning",
+   "craft=cleaning",
+   "shop=laundry"
+  ],
+  "name_regex": "(^|[^A-Za-z])(clean|janitor|maid|custodial|sanitation)"
+ },
+ "accounting firm": {
+  "tags": [
+   "office=accountant"
+  ],
+  "name_regex": "(^|[^A-Za-z])(account|cpa|tax|bookkeep)"
+ },
+ "real estate agency": {
+  "tags": [
+   "office=estate_agent"
+  ],
+  "name_regex": "(^|[^A-Za-z])(realty|real estate|properties)"
+ },
+ "insurance agency": {
+  "tags": [
+   "office=insurance"
+  ],
+  "name_regex": "(^|[^A-Za-z])(insurance)"
+ },
+ "dentist": {
+  "tags": [
+   "amenity=dentist"
+  ],
+  "name_regex": "(^|[^A-Za-z])(dent|orthodont)"
+ },
+ "hvac": {
+  "tags": [
+   "craft=hvac"
+  ],
+  "name_regex": "(^|[^A-Za-z])(hvac|heating|cooling|air conditioning)"
+ },
+ "roofing": {
+  "tags": [
+   "craft=roofer"
+  ],
+  "name_regex": "(^|[^A-Za-z])(roof)"
+ },
+ "plumber": {
+  "tags": [
+   "craft=plumber"
+  ],
+  "name_regex": "(^|[^A-Za-z])(plumb)"
+ }
 }
