@@ -43,7 +43,7 @@ python run.py --profile denver_law
 | | Phoenix / commercial cleaning | Denver / law firm |
 |---|---|---|
 | OSM'den bulunan firma / işlenen | 30 / 20 | 40 / 20 |
-| Zincir olarak elenen | 2 (Circle K ve bir bilinen marka) | 1 (Morgan & Morgan — OSM `brand` etiketi) |
+| Zincir olarak elenen | 2 (Circle K, Anago Cleaning — bilinen marka listesi) | 1 (Morgan & Morgan — OSM `brand` etiketi) |
 | Sitesi açılan (zincir değil) | 10 | 10 |
 | CSV'ye giren e-posta / firma | 4 / 4 | 8 / 5 |
 | Skor dağılımı (taranan, zincir olmayan 10 firma) | 0: 1 · 1–19: 4 · 20–39: 5 · 40+: 0 | 0: 0 · 1–19: 5 · 20–39: 5 · 40+: 0 |
