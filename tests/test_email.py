@@ -108,3 +108,10 @@ def test_finder_caps_emails_per_company():
     v = StubVerifier({e: "mx_ok" for e in emails})
     f = EmailFinder(v, max_per_company=3)
     assert len(f.find(emails, "x.com", None)) == 3 and f.checks == 5
+
+
+def test_nickname_email_counts_as_decision_maker_email():
+    dm = DecisionMaker("Jeffrey", "Wolf", "Founder", "yes", "r")
+    v = StubVerifier({"jeff@x.com": "mx_ok"})
+    leads = EmailFinder(v).find({"jeff@x.com": "u"}, "x.com", dm)
+    assert len(leads) == 1 and leads[0].email == "jeff@x.com" and leads[0].for_decision_maker

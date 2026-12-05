@@ -49,7 +49,8 @@ def infer_pattern(site_emails: list[str], company_domain: str) -> str | None:
 def _matches_person(email: str, dm: DecisionMaker) -> bool:
     local = email.split("@")[0]
     first, last = dm.first_name.lower(), dm.last_name.lower()
-    return bool(first) and (local == first or local.startswith(first + ".") or local.startswith(first + "_")
+    nickname = len(local) >= 3 and first.startswith(local)  # jeff@ <-> Jeffrey
+    return bool(first) and (nickname or local == first or local.startswith(first + ".") or local.startswith(first + "_")
                             or (last and local in {first + last, first[0] + last, first + last[0], last}))
 
 
