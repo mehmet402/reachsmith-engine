@@ -1,0 +1,73 @@
+import responses
+
+from sources.google_places import SEARCH_URL, GooglePlacesSource, grid_cells
+from sources.osm import NOMINATIM_URL, OVERPASS_URLS, OSMSource, build_overpass_query, niche_rule
+import pytest
+from sources import get_source
+
+
+def test_niche_rule_known_and_fallback():
+    assert "office=lawyer" in niche_rule("Law Firm")["tags"]
+    r = niche_rule("pool cleaning")
+    assert r["tags"] == [] and "pool" in r["name_regex"] and "cleaning" in r["name_regex"]
+
+
+def test_overpass_query_has_website_filter_and_limit():
+    q = build_overpass_query((1, 2, 3, 4), niche_rule("law firm"), 60)
+    assert '"office"="lawyer"' in q and "(1,2,3,4)" in q and "out center tags 60" in q
+
+
+def test_parse_elements_dedups_and_skips_without_site():
+    els = [
+        {"type": "node", "id": 1, "lat": 1, "lon": 2, "tags": {"name": "A Law", "website": "https://www.a.com/x", "office": "lawyer"}},
+        {"type": "way", "id": 2, "center": {"lat": 3, "lon": 4}, "tags": {"name": "A Law 2", "website": "http://a.com"}},
+        {"type": "node", "id": 3, "tags": {"name": "No Site"}},
+        {"type": "node", "id": 4, "tags": {"name": "B", "contact:website": "b.com", "addr:city": "Denver"}},
+    ]
+    out = OSMSource.parse_elements(els, "Phoenix, AZ", "law firm", 10)
+    assert [c.domain for c in out] == ["a.com", "b.com"]
+    assert out[0].city == "Phoenix" and out[0].state == "AZ" and out[1].city == "Denver"
+
+
+@responses.activate
+def test_osm_search_end_to_end_mocked():
+    responses.add(responses.GET, NOMINATIM_URL, json=[{"boundingbox": ["33.0", "33.9", "-112.5", "-111.9"]}])
+    responses.add(responses.POST, OVERPASS_URLS[0], json={"elements": [
+        {"type": "node", "id": 9, "lat": 1, "lon": 1, "tags": {"name": "Clean Co", "website": "cleanco.com"}}]})
+    src = OSMSource(gap=0)
+    res = src.search("commercial cleaning", "Phoenix, AZ", 5)
+    assert len(res) == 1 and res[0].name == "Clean Co"
+    assert "ReachsmithLeadEngine" in responses.calls[0].request.headers["User-Agent"]
+
+
+def test_google_places_disabled_without_key():
+    assert not GooglePlacesSource(api_key="").is_available()
+    with pytest.raises(RuntimeError):
+        GooglePlacesSource(api_key="").search("x", "y", 1)
+
+
+def test_get_source_unavailable(monkeypatch):
+    import config
+    monkeypatch.setattr(config, "GOOGLE_PLACES_API_KEY", "")
+    with pytest.raises(RuntimeError):
+        get_source("google_places")
+
+
+@responses.activate
+def test_google_places_search_pagination_and_cost():
+    responses.add(responses.POST, SEARCH_URL, json={
+        "places": [{"id": "p1", "displayName": {"text": "Acme"}, "websiteUri": "https://acme.com", "rating": 4.5, "userRatingCount": 10}],
+        "nextPageToken": "t"})
+    responses.add(responses.POST, SEARCH_URL, json={
+        "places": [{"id": "p2", "displayName": {"text": "NoSite"}}, {"id": "p3", "displayName": {"text": "Beta"}, "websiteUri": "beta.com"}]})
+    src = GooglePlacesSource(api_key="k")
+    res = src.search("law firm", "Denver, CO", 10)
+    assert [c.source_id for c in res] == ["p1", "p3"]
+    assert all(c.restricted for c in res)
+    assert src.cost_usd == pytest.approx(0.07)
+    assert responses.calls[0].request.headers["X-Goog-Api-Key"] == "k"
+
+
+def test_grid_cells_cover_bbox():
+    cells = grid_cells((0, 0, 10, 10), 2)
+    assert len(cells) == 4 and cells[0] == (0, 0, 5, 5) and cells[-1] == (5, 5, 10, 10)
