@@ -1,0 +1,6 @@
+# exclude.csv'ye kopyala (Copy-Item exclude.example.csv exclude.csv). Bu dosyadaki e-postalar/domainler ciktiya girmez.
+# '@' iceren = e-posta, digerleri = alan adi (alt alan adlari da kapsanir).
+email
+someone@example.com
+@bigcompetitor.com
+existing-client.com
