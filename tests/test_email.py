@@ -101,3 +101,10 @@ def test_finder_paid_mode_stops_at_valid_and_catch_all():
     v = StubVerifier({"jane.roe@x.com": "catch_all"}, mailbox=True)
     assert EmailFinder(v).find({}, "x.com", DM)[0].status == "catch_all"
     assert EmailFinder(StubVerifier({}, mailbox=True)).find({}, "x.com", DM) == []
+
+
+def test_finder_caps_emails_per_company():
+    emails = {f"p{i}@x.com": "u" for i in range(10)}
+    v = StubVerifier({e: "mx_ok" for e in emails})
+    f = EmailFinder(v, max_per_company=3)
+    assert len(f.find(emails, "x.com", None)) == 3 and f.checks == 5

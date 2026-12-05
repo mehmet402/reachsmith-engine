@@ -54,9 +54,10 @@ def _matches_person(email: str, dm: DecisionMaker) -> bool:
 
 
 class EmailFinder:
-    def __init__(self, verifier: EmailVerifier, max_pattern_checks: int = 4) -> None:
+    def __init__(self, verifier: EmailVerifier, max_pattern_checks: int = 4, max_per_company: int = 3) -> None:
         self.verifier = verifier
         self.max_pattern_checks = max_pattern_checks
+        self.max_per_company = max_per_company  # buyuk firmalarin tum calisanlarina toplu gonderimi onler
         self.checks = 0  # yapilan dogrulama sayisi (maliyet icin)
 
     def _verify(self, email: str):
@@ -66,9 +67,10 @@ class EmailFinder:
     def find(self, site_emails: dict[str, str], company_domain: str, dm: DecisionMaker | None) -> list[EmailLead]:
         leads: list[EmailLead] = []
         have: set[str] = set()
-        for email in site_emails:
-            if not _on_domain(email, company_domain):
-                continue
+        on_domain = [e for e in site_emails if _on_domain(e, company_domain)]
+        # once karar vericiye ait, sonra kisisel, en son rol adresleri; en cok max_per_company+2 dogrula
+        on_domain.sort(key=lambda e: (not (dm and dm.first_name and _matches_person(e, dm)), is_role_address(e)))
+        for email in on_domain[: self.max_per_company + 2]:
             r = self._verify(email)
             leads.append(EmailLead(
                 email, r.status, "website", is_role=is_role_address(email),
@@ -77,7 +79,8 @@ class EmailFinder:
         has_dm = dm is not None and dm.first_name and dm.icp_fit in ("yes", "maybe")
         if has_dm and not any(l.for_decision_maker and l.status in GOOD_STATUSES for l in leads):
             leads += self._pattern_leads(dm, company_domain, list(site_emails), have)
-        return sorted(leads, key=lambda l: (not l.for_decision_maker, l.is_role, l.source != "website"))
+        leads.sort(key=lambda l: (l.status not in GOOD_STATUSES, not l.for_decision_maker, l.is_role, l.source != "website"))
+        return leads[: self.max_per_company]
 
     def _pattern_leads(self, dm: DecisionMaker, domain: str, site_emails: list[str], have: set[str]) -> list[EmailLead]:
         cands = [(e, p) for e, p in generate_candidates(dm.first_name, dm.last_name, domain) if e not in have]

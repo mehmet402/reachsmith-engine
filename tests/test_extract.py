@@ -56,3 +56,16 @@ def test_clean_name_rejects_junk():
     assert clean_name("Contact Us") is None
     assert clean_name("Phoenix Cleaning Services") is None
     assert clean_name("Jane Roe Jr.") == ("Jane", "Roe")
+
+
+def test_no_cross_line_names_and_no_led_by_firms():
+    s = site("Cleaning Industry\nLudmila Tumova is the owner of Momentum.")
+    dm = find_decision_maker(s)
+    assert (dm.first_name, dm.last_name) == ("Ludmila", "Tumova")
+    assert find_decision_maker(site("A team led by Fennemore Craig since 1990")).icp_fit == "no"
+
+
+def test_sentence_like_line_is_not_title_card():
+    dm = find_decision_maker(site("Common Questions\nOur partner network · real requests, 2026"))
+    assert dm.icp_fit == "no"
+    assert find_decision_maker(site("Janet Frickey\nAttorney At Law")).icp_fit == "no"

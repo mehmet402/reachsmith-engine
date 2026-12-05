@@ -18,13 +18,13 @@ TIER1 = ["co-owner", "co-founder", "cofounder", "founder", "owner", "president",
          "founding partner", "founding member", "owner/operator"]
 TIER2 = ["senior partner", "name partner", "partner", "vice president", "vp", "general manager",
          "director of operations", "operations manager", "office manager", "director", "coo",
-         "regional manager", "branch manager", "administrator", "attorney at law"]
+         "regional manager", "branch manager", "administrator"]
 _ALT = "|".join(re.escape(t) for t in sorted(TIER1 + TIER2, key=len, reverse=True))
 _ONE = rf"(?<![A-Za-z])(?:{_ALT})(?![A-Za-z])"
 TITLE_RE = re.compile(rf"{_ONE}(?:\s*(?:&|and|/|,)\s*{_ONE})*", re.I)
 
 _TOK = r"(?:O['’]|D['’])?[A-Z][a-z]+(?:[A-Z][a-z]+)?(?:-[A-Z][a-z]+)?"
-NAME_RE = re.compile(rf"(?:(?:Dr|Mr|Mrs|Ms)\.?\s+)?({_TOK}(?:\s+[A-Z]\.?)?(?:\s+{_TOK}){{1,3}})")
+NAME_RE = re.compile(rf"(?:(?:Dr|Mr|Mrs|Ms)\.?[ \t]+)?({_TOK}(?:[ \t]+[A-Z]\.?)?(?:[ \t]+{_TOK}){{1,3}})")  # isim satir atlamaz
 CRED_RE = re.compile(r",?\s*\b(Esq|J\.?D|CPA|MBA|PE|LL\.?M|PhD|MD|CPCU|CLU)\b\.?", re.I)
 SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
 
@@ -41,10 +41,12 @@ estate planning family criminal defense injury personal bankruptcy immigration e
 privacy policy terms conditions copyright rights reserved menu search blog news careers jobs
 building facility facilities maintenance janitor custodial residential industrial healthcare
 schedule request quote estimate consultation appointment book online pay bill view all see
+industry common questions frequently asked network real requests why choose different values mission vision
+history story join process approach solutions programs training certified insured licensed bonded
 """.split())
 
 SENTENCE_PATTERNS = [
-    re.compile(rf"(?:founded|owned|started|established|run|operated|led)\s+by\s+(?:Dr\.?\s+)?{NAME_RE.pattern}"),
+    re.compile(rf"(?:founded|owned|started|established)\s+by\s+(?:Dr\.?\s+)?{NAME_RE.pattern}"),
     re.compile(rf"{NAME_RE.pattern}\s+(?:is|serves as|has served as)\s+(?:the\s+|our\s+|a\s+)?(?:\w+\s+)?"
                rf"(?P<t>{_ONE})", re.I),
     re.compile(rf"{NAME_RE.pattern},?\s+(?:the\s+)?(?P<t>owner|founder|president|ceo)\s+(?:of|at)\b", re.I),
@@ -129,9 +131,12 @@ def _is_name_only(line: str) -> tuple[str, str] | None:
 def _is_title_only(line: str) -> str | None:
     line = line.strip()
     m = TITLE_RE.search(line)
-    if m and len(line) <= 45 and not any(q in line for q in QUOTE_CHARS):
-        return m.group(0)
-    return None
+    if not m or len(line) > 45 or any(q in line for q in QUOTE_CHARS) or re.search(r"\d", line):
+        return None
+    leftover = re.findall(r"[A-Za-z]+", line[: m.start()] + " " + line[m.end():])
+    if len(leftover) > 2 or (leftover and leftover[0].lower() in STOP):  # "Our partner network" gibi cumleleri ele
+        return None
+    return m.group(0)
 
 
 def candidates_from_text(page: Page) -> list[DecisionMaker]:
@@ -154,7 +159,7 @@ def candidates_from_text(page: Page) -> list[DecisionMaker]:
             if not cn:
                 continue
             title = m.groupdict().get("t") or "Owner"
-            if "founded by" in m.group(0).lower():
+            if re.search(r"(founded|started|established)\s+by", m.group(0), re.I):
                 title = "Founder"
             out.append(DecisionMaker(cn[0], cn[1], _norm_title(title), "", f"sentence: '{m.group(0)[:80]}' ({page.kind})", "sentence"))
     return out
