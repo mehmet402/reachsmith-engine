@@ -1,29 +1,40 @@
-# İlerleme
+# İlerleme — son hal (2026-12-06)
 
-Son güncelleme: 2026-12-06. Testler: `.\venv\Scripts\python.exe -m pytest -q` (73 geçiyor).
+Testler: `.\venv\Scripts\python.exe -m pytest -q` → **80 geçiyor**. Tüm işler commit'li.
 
-## Amaç 1 (MVP CLI) — TAMAM (önceki oturum)
+## Çalışıyor (gerçek denemeyle doğrulandı)
+- Amaç 1 hattı uçtan uca (OSM → site tarama → karar verici → e-posta → MX → SQLite/CSV) — Phoenix + Denver, 20'şer firma, $0.
+- Aşama 2: domain birleştirme, zincir filtresi (gerçek kayıtlarda Circle K / Anago / Morgan & Morgan elendi), önbellek, `profiles/*.yaml` + `--profile`, `history`, CSV + Excel, exclude.csv, `--dry-run`, kota sayacı.
+- Aşama 3: site sinyalleri (4 "açık ilan" sinyali elle doğrulandı), skor/`top_signal`/`score_reasons`, skora göre sıralı çıktı, **Colorado sicil adapter'ı canlı çalışıyor**. Sonuçlar: RESULTS.md.
+- `compare-apollo` (mock'lu test; gerçek Apollo CSV'siyle henüz çalıştırılmadı).
 
-## Yeni plan (CLAUDE.md "Aşamalar")
-### Aşama 1 — veri motoru: KOD TAMAM (anahtarsız, mock'lu testli)
-- [x] Reoon adapter'ı (+ MillionVerifier/ZeroBounce), kota/kredi sayacı (SQLite `usage_events`), VERIFIER=reoon|millionverifier|none|free|auto; limit dolunca "unverified"
-- [x] Kredi tasarrufu: site adresi → olasılık sıralı kalıplar, geçerli bulununca dur, catch_all ayrı etiket
-- [x] Places (New): katı field mask, grid, SKU/kota notu, istek sınırı
-- [x] Maliyet korumaları: MAX_PLACES_REQUESTS_PER_RUN=10, MAX_VERIFICATIONS_PER_RUN=20, aylık/günlük sayaç + uyarı, `--dry-run`, çalışma sonu kullanım özeti
-- [x] exclude.csv, `compare-apollo`
-### Aşama 2 — veri kalitesi: KOD TAMAM
-- [x] Domain bazlı birleştirme + kaynak saklama (`company_sources`)
-- [x] Zincir/franchise filtresi (bilinen marka listesi `data/chains.txt`, OSM brand, sitede franchise ifadesi, çok şube sayfası, tekrar eden isim); varsayılan hariç, `--include-chains`
-- [x] Önbellek (site + arama; Places'te yalnız place_id+website kalıcı)
-- [x] `profiles/*.yaml` + `--profile`
-- [x] `history` komutu
-- [x] CSV + Excel (.xlsx, filtrelenebilir, sabit başlık)
-### Aşama 3 — sinyaller: KOD TAMAM
-- [x] Site sinyalleri (randevu, chat, form, kariyer/ilan, telif yılı, mobil, SSL), Google puan/yorum, Colorado sicil adapter'ı (çalışan), AZ/UT/TX iskelet, ücretli sinyaller iskelet+kapalı
-- [x] Skorlama (`scoring.yaml`), `score`, `score_reasons`, `top_signal`, skora göre sıralı çıktı
-- [ ] Gerçek denemeler (OSM, Phoenix + Denver, ≤20) → RESULTS.md
-### Zaman kalırsa — Instantly (yalnız veri aktarımı)
-- [ ] integrations/instantly/ (mock'lu)
+## Kodu var ama gerçek API'yle DENENMEDİ (anahtar/hesap yok; mock'lu testli)
+- Google Places (New): field mask, grid, istek sınırı, SKU notu. İlk gerçek çalıştırmada SKU/fiyatı faturalama ekranından doğrula.
+- Reoon (ve MillionVerifier/ZeroBounce): yanıt durum değerleri resmi belgeden doğrulanamadı; eşleme savunmacı. İlk denemede 5–10 adresle bak.
+- Instantly modülü (`instantly-export`): belge şemasına göre yazıldı, yalnız mock testler; gerçek API'ye hiç istek atılmadı. Varsayılan KAPALI, `--confirm` yoksa ağ isteği yok, aktif kampanyaya ekleme reddedilir, e-posta göndermez.
 
-### Son
-- [ ] README.md, son PROGRESS.md
+## Çalışmıyor / sınırlı
+- `mx_ok` posta kutusu kanıtı değil; kalıp tahminleri (`email_source=pattern`) doğrulanmamış. Gerçek `valid` oranı ancak Reoon ile ölçülür → **"Bitti" ölçütleri 2–3 (Apollo kıyası, lead başı maliyet) henüz ölçülemedi.**
+- Sitelerin ~yarısı açılmıyor (403 bot koruması/ölü alan adı); aşmıyoruz.
+- Karar verici bulma %10–20 (kural tabanlı, LLM yok).
+- AZ/UT/TX sicil adapter'ları iskelet; ücretli sinyaller (yorum metni, reklam kütüphanesi, iş ilanı siteleri) iskelet ve kapalı (gerekçe: DECISIONS #23).
+- Skor tavanı örnekte 37: Google puan/yorum, doğrulanmış e-posta ve sicil sinyalleri anahtarsız devrede değil.
+- Windows Uygulama Denetimi: pip sonrası SQLAlchemy `.pyd` hatası olursa `.\scripts\fix_sqlalchemy_pyd.ps1`.
+
+## Döndüğünde SENİN yapman gerekenler
+1. `Copy-Item .env.example .env` (henüz `.env` yok) ve anahtarları gir:
+   - `GOOGLE_PLACES_API_KEY` (Google Cloud → Places API (New); **bütçe uyarısı koy**),
+   - `REOON_API_KEY` + `VERIFIER=reoon` (ücretsiz plan limitlerini hesabında kontrol et; `.env`'deki `REOON_DAILY/MONTHLY_LIMIT` varsayımdır).
+2. Önce `--dry-run`, sonra çok küçük gerçek deneme: `python run.py --profile denver_law --source google_places --limit 10` (≤10 Places isteği, ≤20 doğrulama; varsayılan korumalar zaten bunu uygular).
+3. **Apollo CSV'sini ver** (aynı niş+şehir): `python run.py compare-apollo --apollo apollo.csv` → RESULTS.md.
+4. `exclude.csv` oluştur (`Copy-Item exclude.example.csv exclude.csv`): mevcut müşteriler, rakipler, daha önce mail atılanlar.
+5. İstersen `scoring.yaml` ağırlıklarını ve `data/chains.txt` listesini kendi nişlerine göre düzenle. `top_signal` varsayılan dili İngilizce; Türkçe için `SIGNAL_LANG=tr`.
+6. Instantly'yi kullanmak istersen: `INSTANTLY_API_KEY` gir, önce `python run.py instantly-export --run N` (dry-run) ile bak; gerçek aktarım `--confirm` ister. Kampanyaya ekleme işini elle yapacağını belirtmiştin, bu yüzden varsayılan hedef lead listesi.
+
+## Önerilen sonraki adımlar
+1. Anahtarlarla 10 firmalık gerçek deneme; Places SKU/fiyatı, Reoon durum değerleri ve kredi sayacını gerçek kullanımla doğrula (`COST_*`/limitleri düzelt).
+2. Apollo kıyası + gerçek `valid` oranı → "Bitti" ölçütlerini kapat.
+3. Karar verici çıkarımı zayıf (%10–20): Haiku'yu yalnızca kural tabanlının bulamadığı firmalarda devreye al (CLAUDE.md'nin asıl planı; ücretli olduğu için senin onayını bekliyor).
+4. Site açılma oranı: https→http yedek denemesi, `www` varyantı.
+5. AZ/UT/TX sicilleri için açık veri setlerini (data.texas.gov vb.) doğrula ve Colorado gibi yaz.
+6. Sonra Amaç 3 (yanıt çekme/sınıflandırma) ve Amaç 4 (müşteri başına çalışma alanı).
