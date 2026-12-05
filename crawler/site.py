@@ -4,19 +4,21 @@ from __future__ import annotations
 import html as htmllib
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from urllib.parse import unquote, urljoin, urlparse
 
 from bs4 import BeautifulSoup
 
+from crawler.features import page_features
 from crawler.fetcher import PoliteFetcher
 from sources.base import domain_of
 
-MAX_EXTRA_PAGES = 4
+MAX_EXTRA_PAGES = 5
 # Sayfa turu -> URL/metin anahtar kelimeleri (nis bagimsiz)
 PAGE_KEYWORDS = {
     "contact": ("contact", "reach-us", "get-in-touch"),
     "about": ("about", "who-we-are", "our-story", "company", "history"),
+    "careers": ("careers", "career", "join-our-team", "join-us", "employment", "work-with-us", "hiring", "jobs"),
     "team": ("team", "staff", "leadership", "people", "attorneys", "lawyers", "management",
              "meet", "our-people", "professionals", "owner", "founder", "principal"),
 }
@@ -39,6 +41,7 @@ class Page:
     kind: str
     text: str
     jsonld: list[dict] = field(default_factory=list)
+    features: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -48,6 +51,30 @@ class SiteData:
     emails: dict[str, str] = field(default_factory=dict)  # email -> kaynak URL
     org: dict[str, str] = field(default_factory=dict)  # name / phone / address (JSON-LD, baslik)
     ok: bool = False
+    https: bool = False
+    final_url: str = ""
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "SiteData":
+        pages = [Page(**p) for p in d.get("pages", [])]
+        return cls(**{**d, "pages": pages})
+
+    @property
+    def features(self) -> dict:
+        """Tum sayfalardaki ozelliklerin birlesimi (bool: herhangi biri, sayi: max)."""
+        out: dict = {}
+        for p in self.pages:
+            for k, v in p.features.items():
+                if isinstance(v, bool):
+                    out[k] = out.get(k, False) or v
+                elif isinstance(v, int) and v is not None:
+                    out[k] = max(out.get(k) or 0, v)
+                elif v:
+                    out.setdefault(k, v)
+        return out
 
 
 def extract_emails(text: str) -> set[str]:
@@ -146,6 +173,8 @@ def crawl_site(fetcher: PoliteFetcher, website: str) -> SiteData:
         return data
     data.ok = True
     final_url = resp.url
+    data.final_url = final_url
+    data.https = final_url.lower().startswith("https://")
     site_domain = domain_of(final_url)
     visited: set[str] = set()
 
@@ -160,7 +189,8 @@ def crawl_site(fetcher: PoliteFetcher, website: str) -> SiteData:
         text = _soup_text(soup)
         for e in extract_emails(text):
             data.emails.setdefault(e, url)
-        data.pages.append(Page(url=url, kind=kind, text=text, jsonld=jl))
+        feats = page_features(links_soup, r.text, text, r.headers)
+        data.pages.append(Page(url=url, kind=kind, text=text, jsonld=jl, features=feats))
         if not data.org:
             data.org = org_from_jsonld(jl)
             if not data.org.get("name") and (t := links_soup.find("meta", property="og:site_name")):
@@ -170,7 +200,7 @@ def crawl_site(fetcher: PoliteFetcher, website: str) -> SiteData:
 
     home_soup = add_page(resp, final_url, "home")
     links = classify_links(home_soup, final_url, site_domain)
-    for kind in ("contact", "about", "team"):  # bulunamayanlar icin yaygin yollari tahmin et
+    for kind in ("contact", "about", "team"):  # bulunamayanlar (careers tahmin edilmez) icin yaygin yollari tahmin et
         if kind not in links:
             for path in GUESS_PATHS[kind][:1]:
                 links[kind] = urljoin(final_url, path)
