@@ -89,8 +89,42 @@ def cmd_compare_apollo(argv: list[str]) -> int:
     return 0
 
 
+def cmd_instantly(argv: list[str]) -> int:
+    """Veri aktarimi (kapali; INSTANTLY_API_KEY gerekir). E-posta gondermez, kampanya baslatmaz."""
+    from integrations.instantly.client import InstantlyClient, InstantlyError
+    from integrations.instantly.transfer import DEFAULT_STATUSES, run_transfer
+    from storage.export import build_rows
+    p = argparse.ArgumentParser(prog="run.py instantly-export",
+                                description="Bir calismanin lead'lerini Instantly LEAD LISTESINE aktar (varsayilan dry-run)")
+    p.add_argument("--run", type=int, required=True, help="aktarilacak calisma no (python run.py history)")
+    p.add_argument("--list-name", default="Reachsmith leads", help="olusturulacak lead listesi adi")
+    p.add_argument("--list-id", help="mevcut lead listesine ekle")
+    p.add_argument("--campaign-id", help="ISTEGE BAGLI: yalnizca draft/paused kampanya")
+    p.add_argument("--statuses", default=",".join(DEFAULT_STATUSES))
+    p.add_argument("--exclude")
+    p.add_argument("--db")
+    p.add_argument("--confirm", action="store_true", help="gercek aktarim (bayraksiz: yalnizca ne aktarilacagini goster)")
+    a = p.parse_args(argv)
+    client = InstantlyClient()
+    if not client.is_available():
+        print("INSTANTLY_API_KEY yok: Instantly modulu kapali, hicbir sey yapilmadi.")
+        return 0
+    exclude = ExcludeList.load(a.exclude or ("exclude.csv" if Path("exclude.csv").exists() else None))
+    with make_session_factory(a.db)() as s:
+        rows = build_rows(s, a.run, tuple(a.statuses.split(",")), include_chains=True)
+    try:
+        run_transfer(client, rows, exclude, list_name=a.list_name, list_id=a.list_id, campaign_id=a.campaign_id,
+                     confirm=a.confirm, statuses=tuple(a.statuses.split(",")))
+    except InstantlyError as exc:
+        print(f"Hata: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "instantly-export":
+        return cmd_instantly(argv[1:])
     if argv and argv[0] == "history":
         return cmd_history(argv[1:])
     if argv and argv[0] == "compare-apollo":

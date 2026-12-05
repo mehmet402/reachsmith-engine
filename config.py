@@ -65,3 +65,5 @@ UNIT_PRICE = {  # ucretsiz kotadan sonraki birim fiyat (USD)
 REOON_MODE = os.getenv("REOON_MODE", "power").strip().lower()  # quick | power (power: catch-all tespiti)
 CACHE_TTL_DAYS = _i("CACHE_TTL_DAYS", 30)
 PLACES_CACHE_TTL_DAYS = _i("PLACES_CACHE_TTL_DAYS", 7)
+
+INSTANTLY_API_KEY = os.getenv("INSTANTLY_API_KEY", "").strip()
