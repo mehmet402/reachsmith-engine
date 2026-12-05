@@ -17,8 +17,7 @@
  "commercial cleaning": {
   "tags": [
    "office=cleaning",
-   "craft=cleaning",
-   "shop=laundry"
+   "craft=cleaning"
   ],
   "name_regex": "(^|[^A-Za-z])(clean|janitor|maid|custodial|sanitation)"
  },

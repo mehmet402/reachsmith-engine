@@ -81,3 +81,12 @@ def test_exclude_regex_and_tag_priority():
     ]
     out = OSMSource.parse_elements(els, "Denver, CO", "law firm", 10, rule)
     assert [c.domain for c in out] == ["smith.com"]
+
+
+@responses.activate
+def test_overpass_retries_on_busy_then_succeeds():
+    responses.add(responses.POST, OVERPASS_URLS[0], status=502, body="busy")
+    responses.add(responses.POST, OVERPASS_URLS[1], status=200, body="<html>not json</html>")
+    responses.add(responses.POST, OVERPASS_URLS[0], json={"elements": [{"id": 1}]})
+    src = OSMSource(gap=0, backoff=0)
+    assert src._overpass("q") == [{"id": 1}]

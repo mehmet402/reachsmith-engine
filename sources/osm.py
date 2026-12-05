@@ -60,11 +60,12 @@ def build_overpass_query(bbox: tuple[float, float, float, float], rule: dict, li
 class OSMSource(LeadSource):
     name = "osm"
 
-    def __init__(self, session: requests.Session | None = None, gap: float = REQUEST_GAP_SECONDS):
+    def __init__(self, session: requests.Session | None = None, gap: float = REQUEST_GAP_SECONDS, backoff: float = 15.0):
         super().__init__()
         self.session = session or requests.Session()
         self.session.headers["User-Agent"] = config.USER_AGENT
         self.gap = gap
+        self.backoff = backoff
         self._last = 0.0
 
     def is_available(self) -> bool:
@@ -91,21 +92,25 @@ class OSMSource(LeadSource):
         s, n, w, e = (float(x) for x in data[0]["boundingbox"])
         return s, w, n, e
 
-    def _overpass(self, query: str) -> list[dict]:
+    def _overpass(self, query: str, rounds: int = 3) -> list[dict]:
+        """Sunuculari sirayla dener; mesgulse (429/5xx/JSON degil) ustel geri cekilmeyle tekrarlar."""
         last_err: Exception | None = None
-        for url in OVERPASS_URLS:
-            self._wait()
-            try:
-                r = self.session.post(url, data={"data": query}, timeout=90)
-                if r.status_code in (429, 504):
-                    last_err = RuntimeError(f"{url} -> {r.status_code}")
-                    continue
-                r.raise_for_status()
-                return r.json().get("elements", [])
-            except (requests.RequestException, ValueError) as exc:
-                last_err = exc
-                log.warning("Overpass hatasi (%s): %s", url, exc)
-        raise RuntimeError(f"Overpass sorgusu basarisiz: {last_err}")
+        for attempt in range(rounds):
+            for url in OVERPASS_URLS:
+                self._wait()
+                try:
+                    r = self.session.post(url, data={"data": query}, timeout=90)
+                    if r.status_code == 429 or r.status_code >= 500:
+                        last_err = RuntimeError(f"{url} -> HTTP {r.status_code}")
+                        continue
+                    r.raise_for_status()
+                    return r.json().get("elements", [])
+                except (requests.RequestException, ValueError) as exc:
+                    last_err = exc
+                    log.warning("Overpass hatasi (%s): %s", url, exc)
+            if attempt < rounds - 1:
+                time.sleep(self.backoff * 2**attempt)
+        raise RuntimeError(f"Overpass sorgusu basarisiz (sunucular mesgul olabilir, biraz sonra tekrar dene): {last_err}")
 
     def search(self, niche: str, location: str, limit: int) -> list[Company]:
         bbox = self.geocode(location)
