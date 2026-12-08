@@ -8,3 +8,11 @@ __pycache__/
 *.pyc
 .pytest_cache/
 exclude.csv
+.env.*
+!.env.example
+*.db-journal
+*.xlsx
+*.log
+.claude/settings.local.json
+.cache/
+cache/
