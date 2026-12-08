@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+<div style="max-width:440px;margin:40px auto 0">
+<div class="kicker">Ekip girişi</div>
+<h1>Giriş<br><span class="g">yap.</span></h1>
+<p class="lead">Bu arayüz yalnızca ekip içindir. Şifreyi Berat'tan al.</p>
+{% if error %}<div class="msg err">{{ error }}</div>{% endif %}
+<form class="card" method="post" action="{{ url_for('login') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="next" value="{{ next }}">
+  {% if not shared_only %}
+  <label class="label" for="username">Kullanıcı adı</label>
+  <input type="text" id="username" name="username" autocomplete="username" autocapitalize="none" required autofocus style="margin-bottom:16px">
+  {% endif %}
+  <label class="label" for="password">Şifre</label>
+  <input type="password" id="password" name="password" autocomplete="current-password" required {{ 'autofocus' if shared_only }}>
+  <div class="btns" style="margin-top:18px"><button class="btn-primary">Giriş</button></div>
+</form>
+</div>
+{% endblock %}

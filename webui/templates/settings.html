@@ -2,8 +2,12 @@
 {% block body %}
 <div class="kicker">Ayarlar · kota · anahtarlar</div>
 <h1>Ayar<span class="g">lar</span></h1>
+{% if auth_on %}
+<p class="lead">Bu sayfa yalnız bilgi verir. Ortak sunucuda anahtarlar ve sınırlar sunucu panelindeki <b>ortam değişkenlerinden</b> (Variables) gelir; değiştirince uygulama yeniden başlar. Anahtarlar burada hiçbir zaman gösterilmez.</p>
+{% else %}
 <p class="lead">Bu sayfa yalnız bilgi verir. Değiştirmek için proje klasöründeki <code>.env</code> dosyasını Not Defteri ile aç, kaydet ve arayüzü yeniden başlat.</p>
-{% if not env_exists %}<div class="msg warn"><b>.env dosyası yok.</b> PowerShell'de proje klasöründe <code>Copy-Item .env.example .env</code> çalıştır, sonra anahtarları içine yapıştır.</div>{% endif %}
+{% endif %}
+{% if not env_exists and not auth_on %}<div class="msg warn"><b>.env dosyası yok.</b> PowerShell'de proje klasöründe <code>Copy-Item .env.example .env</code> çalıştır, sonra anahtarları içine yapıştır.</div>{% endif %}
 <h2>API <span class="g">anahtarları</span></h2>
 <div class="stats">{% for name, ok in keys.items() %}<span class="pill {{ 'on' if ok else 'off' }}">{{ name }}: {{ 'var' if ok else 'yok' }}</span>{% endfor %}</div>
 <p class="small">Varsayılan doğrulayıcı: <b>{{ verifier }}</b></p>

@@ -34,6 +34,11 @@ Arayüz `run.py`'yi arka planda çalıştırır, aynı korumalar geçerlidir: ö
 - **Ayarlar:** hangi API anahtarı var, bu ayki kota kullanımı, çalıştırma başı harcama tavanları.
 - **Profil kaydet:** yeni arama formundaki ayarları `profiles/<ad>.yaml` olarak sakla.
 
+## Ortak sunucu (ekip girişiyle)
+Arkadaşlarla birlikte kullanmak için: **[DEPLOY.md](DEPLOY.md)**. Kısaca `Dockerfile` + `serve.py` (waitress);
+giriş `APP_USERS`/`APP_PASSWORD` ortam değişkenlerinden, veriler `DATA_DIR` (Docker'da `/data`) içinde.
+Giriş tanımlı değilse uygulama internete açılmaz.
+
 
 ## Komutlar
 

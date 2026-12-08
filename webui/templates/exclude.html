@@ -6,7 +6,7 @@
 {% if msg %}<div class="msg ok">{{ msg }}</div>{% endif %}
 {% if request.args.get('eklendi') %}<div class="msg ok">{{ request.args.get('eklendi') }} alan adı listeye eklendi.</div>{% endif %}
 <div class="grid2">
-<form class="card" method="post">
+<form class="card" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label class="label" for="content">Her satıra bir değer</label>
   <textarea id="content" name="content" rows="18" style="width:100%;font-family:'JetBrains Mono',Consolas,monospace;font-size:13px;padding:12px;border:1px solid #CBD5CF;border-radius:10px">{{ content }}</textarea>
   <div class="btns"><button class="btn-primary">Kaydet</button></div>

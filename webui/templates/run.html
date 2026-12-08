@@ -21,7 +21,7 @@
       {% if only_dm %}<a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=run.id) }}">Tümünü göster</a>
       {% else %}<a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=run.id, karar=1) }}">Yalnız kişi adı olanlar</a>{% endif %}
       {% if not hepsi %}<a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=run.id, hepsi=1) }}">Geçersizleri de göster</a>{% endif %}
-      <form method="post" action="{{ url_for('exclude_run', run_id=run.id) }}" style="display:inline" onsubmit="return confirm('Bu çalıştırmadaki tüm firmalar hariç tutma listesine eklensin mi? Sonraki aramalarda çıkmazlar.')"><button class="btn-ghost btn-sm">Bu firmaları hariç tut</button></form>
+      <form method="post" action="{{ url_for('exclude_run', run_id=run.id) }}" style="display:inline" onsubmit="return confirm('Bu çalıştırmadaki tüm firmalar hariç tutma listesine eklensin mi? Sonraki aramalarda çıkmazlar.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-ghost btn-sm">Bu firmaları hariç tut</button></form>
     </div>
   </div>
 </div>

@@ -1,5 +1,6 @@
 """Merkezi ayarlar. Tum anahtarlar .env'den okunur, koda yazilmaz."""
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -19,7 +20,12 @@ REOON_API_KEY = os.getenv("REOON_API_KEY", "").strip()
 ZEROBOUNCE_API_KEY = os.getenv("ZEROBOUNCE_API_KEY", "").strip()
 VERIFIER = os.getenv("VERIFIER", "auto").strip().lower()  # reoon|millionverifier|zerobounce|free|none|auto
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///reachsmith.db")
+# Kalici veri klasoru (sunucuda: DATA_DIR=/data). Yerelde proje klasoru (".").
+DATA_DIR = Path(os.getenv("DATA_DIR", "").strip() or ".")
+OUTPUT_DIR = DATA_DIR / "output"
+EXCLUDE_PATH = DATA_DIR / "exclude.csv"
+_default_db = "sqlite:///reachsmith.db" if str(DATA_DIR) == "." else f"sqlite:///{(DATA_DIR / 'reachsmith.db').resolve().as_posix()}"
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip() or _default_db
 USER_AGENT = os.getenv(
     "USER_AGENT", "ReachsmithLeadEngine/0.1 (B2B lead research; respects robots.txt)"
 )

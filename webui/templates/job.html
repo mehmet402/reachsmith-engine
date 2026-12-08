@@ -6,7 +6,7 @@
 <pre class="log" id="log">Başlatılıyor…</pre>
 <div class="btns" id="after" style="display:none;margin-top:20px">
   {% if job.kind == 'tahmin' %}
-  <form method="post" action="{{ url_for('start') }}" id="runform">
+  <form method="post" action="{{ url_for('start') }}" id="runform"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% set a = job.argv %}
     <input type="hidden" name="profile" value="{{ a[a.index('--profile')+1] if '--profile' in a else '' }}">
     <input type="hidden" name="niche" value="{{ a[a.index('--niche')+1] if '--niche' in a else '' }}">

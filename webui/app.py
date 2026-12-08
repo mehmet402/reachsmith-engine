@@ -1,4 +1,4 @@
-"""Yerel web arayuzu. Acmak icin:  python web.py  ->  http://127.0.0.1:5000
+"""Web arayuzu. Yerelde:  python web.py  ->  http://127.0.0.1:5000   Sunucuda: python serve.py (bkz. DEPLOY.md)
 
 Arayuz mevcut CLI'yi (run.py) arka planda calistirir; ayni korumalar gecerlidir.
 Ucretli servis (Google Places / ucretli dogrulayici) kullanacak bir calisma, onay kutusu isaretlenmeden baslamaz.
@@ -34,6 +34,7 @@ from storage.db import make_session_factory  # noqa: E402
 from storage.export import build_rows, write_csv, write_xlsx  # noqa: E402
 from storage.history import list_runs  # noqa: E402
 from storage.models import Run  # noqa: E402
+from webui.auth import setup_security  # noqa: E402
 
 VERIFIERS = ["auto", "free", "none", *sorted(PAID)]
 ALL_STATUSES = ("valid", "catch_all", "mx_ok", "unverified", "invalid", "unknown")
@@ -169,12 +170,13 @@ def profile_yaml(name: str, s: dict) -> str:
 
 
 def create_app(db_url: str | None = None, runner: JobRunner | None = None, root: Path | None = None,
-               profiles_dir: Path | None = None) -> Flask:
+               profiles_dir: Path | None = None, users: dict[str, str] | None = None) -> Flask:
     app = Flask(__name__)
+    setup_security(app, users)
     app.config["DB_URL"] = db_url
     root = root or ROOT
     profiles_dir = profiles_dir or PROFILES_DIR
-    exclude_path = root / "exclude.csv"
+    exclude_path = root / "exclude.csv" if root is not ROOT else config.EXCLUDE_PATH
     runner = runner or JobRunner()
     app.extensions["runner"] = runner
     sf = make_session_factory(db_url)

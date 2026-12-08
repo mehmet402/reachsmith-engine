@@ -109,7 +109,7 @@ def cmd_instantly(argv: list[str]) -> int:
     if not client.is_available():
         print("INSTANTLY_API_KEY yok: Instantly modulu kapali, hicbir sey yapilmadi.")
         return 0
-    exclude = ExcludeList.load(a.exclude or ("exclude.csv" if Path("exclude.csv").exists() else None))
+    exclude = ExcludeList.load(a.exclude or (config.EXCLUDE_PATH if config.EXCLUDE_PATH.exists() else None))
     with make_session_factory(a.db)() as s:
         rows = build_rows(s, a.run, tuple(a.statuses.split(",")), include_chains=True)
     try:
@@ -183,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Hicbir istek atilmadi, veritabanina yazilmadi.")
         return 0
 
-    exclude_path = args.exclude or ("exclude.csv" if Path("exclude.csv").exists() else None)
+    exclude_path = args.exclude or (config.EXCLUDE_PATH if config.EXCLUDE_PATH.exists() else None)
     exclude = ExcludeList.load(exclude_path)
     cache = Cache(sf, enabled=not args.no_cache)
     print(f"Kaynak: {source.name} | Dogrulayici: {verifier.name} | DB: {args.db or config.DATABASE_URL} | "
@@ -191,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     include_chains = args.include_chains
     for loc in locations:
         stem = Path(args.out).with_suffix("") if args.out and len(locations) == 1 else \
-            Path("output") / f"{slug(profile.name if profile else niche)}_{slug(loc)}_{datetime.now():%Y%m%d_%H%M%S}"
+            config.OUTPUT_DIR / f"{slug(profile.name if profile else niche)}_{slug(loc)}_{datetime.now():%Y%m%d_%H%M%S}"
         out_csv = Path(args.out) if args.out and len(locations) == 1 else stem.with_suffix(".csv")
         registry = get_registry(parse_location(loc)[1])
         stats = run_pipeline(

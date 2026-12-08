@@ -1,0 +1,25 @@
+# Gizli/kisisel veriler imaja ASLA girmez
+.env
+.env.*
+!.env.example
+apollo/
+exclude.csv
+*.db
+*.db-journal
+*.sqlite
+output/
+*.xlsx
+*.xls
+*.log
+# Gelistirme dosyalari
+venv/
+.venv/
+.git/
+.github/
+__pycache__/
+*.pyc
+.pytest_cache/
+.claude/
+cache/
+.cache/
+baslat.bat

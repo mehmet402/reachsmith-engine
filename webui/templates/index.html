@@ -18,7 +18,7 @@
 {% for e in errors %}<div class="msg err">{{ e }}</div>{% endfor %}
 
 <div class="grid2">
-<form class="card" method="post" action="{{ url_for('start') }}">
+<form class="card" method="post" action="{{ url_for('start') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="card-head"><h3>Yeni <span class="g">arama</span></h3><span class="small">Denemeler için 10–20 firma yeterli</span></div>
   {% if needs_confirm %}
   <div class="msg warn">
@@ -102,7 +102,7 @@
     <div class="tags">
       {% for name, ok in keys.items() %}<span class="pill {{ 'on' if ok else 'off' }}">{{ name }}</span>{% endfor %}
     </div>
-    <p class="small" style="margin-bottom:0">Yeşil olanlar <code>.env</code> dosyasında tanımlı. Kaynak <b>osm</b> ve doğrulama <b>free</b> ile her şey ücretsiz çalışır.</p>
+    <p class="small" style="margin-bottom:0">Yeşil olanların anahtarı tanımlı (yerelde <code>.env</code>, sunucuda ortam değişkenleri). Kaynak <b>osm</b> ve doğrulama <b>free</b> ile her şey ücretsiz çalışır.</p>
   </div>
   <div class="card">
     <span class="label">Dört adımda</span>

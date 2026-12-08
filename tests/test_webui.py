@@ -37,9 +37,25 @@ def env(tmp_path, monkeypatch):
     (profiles / "phoenix_cleaning.yaml").write_text("niche: commercial cleaning\nlocations: ['Phoenix, AZ']\n", encoding="utf-8")
     app = create_app(url, runner=runner, root=tmp_path, profiles_dir=profiles)
     app.config["TMP"] = tmp_path
-    c = app.test_client()
+    c = csrf_client(app)
     c.tmp = tmp_path
     return c, runner, run.id
+
+
+def csrf_client(app, token="test-csrf"):
+    """Test istemcisi: her POST'a CSRF belirtecini kendiliginden ekler."""
+    c = app.test_client()
+    with c.session_transaction() as sess:
+        sess["csrf"] = token
+    raw_post = c.post
+
+    def post(*a, data=None, **kw):
+        data = dict(data or {})
+        data.setdefault("csrf_token", token)
+        return raw_post(*a, data=data, **kw)
+
+    c.post = post
+    return c
 
 
 def test_pages_render(env):

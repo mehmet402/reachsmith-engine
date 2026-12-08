@@ -6,7 +6,11 @@ from pathlib import Path
 
 import yaml
 
-PROFILES_DIR = Path(__file__).resolve().parent / "profiles"
+import os
+
+BUILTIN_PROFILES_DIR = Path(__file__).resolve().parent / "profiles"
+# Sunucuda kalici klasor (or. /data/profiles); yoksa repodaki profiles/
+PROFILES_DIR = Path(os.getenv("PROFILES_DIR", "").strip() or BUILTIN_PROFILES_DIR)
 
 
 class ProfileError(ValueError):
