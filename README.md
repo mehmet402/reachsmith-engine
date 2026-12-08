@@ -21,7 +21,7 @@ Copy-Item .env.example .env          # sonra .env'i düzenle
 Komut satırı yerine tarayıcıdan kullanmak için:
 
 ```powershell
-.env\Scripts\Activate.ps1
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt   # ilk sefer (flask eklendi)
 python web.py                     # http://127.0.0.1:5000 açılır; kapatmak: Ctrl+C
 ```
