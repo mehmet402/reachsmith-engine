@@ -3,6 +3,8 @@
 Testler: `.\venv\Scripts\python.exe -m pytest -q` → **103 geçiyor**. Tüm işler commit'li ve GitHub'da (mehmet402/reachsmith-engine).
 
 ## 2026-12-08 eklenenler
+- **İlk gerçek API denemesi yapıldı** (Places + Reoon, Denver hukuk, 10 firma, $0): ayrıntılar RESULTS.md. Anahtarlar `.env`'de (git dışı).
+- Arayüz yeniden tasarlandı (hero, kartlar, skor rozetleri, boş durumlar, son çalıştırmalar).
 - **Yerel web arayüzü** (`python web.py` → http://127.0.0.1:5000): tahmin/çalıştır, canlı kayıt, geçmiş, skora göre lead tablosu, CSV/Excel indirme, hariç tutma listesi düzenleyici (+ bir çalıştırmanın tüm firmalarını tek tıkla hariç tutma), profil kaydetme, ayarlar/kota sayfası, Türkçe "Nasıl kullanılır". Ücretli servis seçilirse onay kutusu zorunlu.
 - **Site tarama:** ana sayfa açılmazsa `www`/`http` varyantları denenir; açılmama nedeni kaydedilir (`captcha`, `status:403`, `conn`, `ssl`, `timeout`, `robots`) ve özette görünür. Eski 20 açılmayan sitede yeniden deneme: 2'si kurtuldu; kalanların 8'i bot koruması/captcha (bilerek aşılmaz), 4'ü ölü alan adı, 3'ü 404, 2'si zaman aşımı, 1'i robots.txt. Yani açılma oranındaki asıl sınır bot koruması.
 - **Ücretli LLM yok:** Berat'ın kararıyla (2026-12-08) Haiku/API ile karar verici kaldırıldı; karar verici yalnız kural tabanlı.

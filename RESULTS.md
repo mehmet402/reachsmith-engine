@@ -69,3 +69,12 @@ Okuma:
 - **Colorado sicil adapter'ı canlı doğrulandı** (Wolf Law LLC → 2012'de kurulmuş, 170 ay → sinyal yok; dün kurulan bir LLC → 0 ay → `new_business` üretir). Denver örneğindeki firmalar köklü olduğu için bu sinyal çıkmadı; adapter hatası değil.
 - Site açılma oranı yine ~%50 (403/ölü alan adı). Zincir filtresi gerçek kayıtlarda çalıştı: Circle K, bilinen markalar ve Morgan & Morgan taranmadan/ kredi harcamadan elendi.
 - **Eksik/doğrulanmamış:** Places ve Reoon gerçek API ile denenmedi (anahtar yok). `mx_ok` hâlâ posta kutusu kanıtı değildir.
+
+## 2026-12-08 — İlk gerçek API denemesi (Google Places + Reoon), Denver hukuk, 10 firma
+Komut: `python run.py --profile denver_law --source google_places --limit 10` (önce `--dry-run`).
+- **Places (New) Text Search:** 3 istek (tahmin 2'ydi; sayfalama), 20 firma döndü; 3'ü zaten DB'deydi (kaynak birleştirildi), 1 zincir elendi, 10 işlendi. Ay kullanımı 3/1000 → ücretsiz kota içinde, **$0**.
+- **Site açılan:** 9/10 (1 × 403). OSM'deki ~%50'ye göre çok daha iyi: Places'in verdiği siteler daha güncel.
+- **Karar verici (kural tabanlı):** 5/10 isim (%50), 2'si "yes".
+- **Reoon (power):** 15 kredi (ay 15/600, gün 15/100), **$0**. Görülen ham durumlar: `safe` → valid, `role_account` → valid (rol adresi), `catch_all` → catch_all. Sonuç: 4 valid + 2 catch_all; e-postası olan firma 4/10.
+- **Toplam maliyet:** $0.00 (ikisi de ücretsiz kota içinde). CSV: 6 satır.
+- Not: Places istek tahmini sayfalama yüzünden 1 eksik çıktı; sınır (10/çalıştırma) yine de korundu.
