@@ -67,3 +67,14 @@ CACHE_TTL_DAYS = _i("CACHE_TTL_DAYS", 30)
 PLACES_CACHE_TTL_DAYS = _i("PLACES_CACHE_TTL_DAYS", 7)
 
 INSTANTLY_API_KEY = os.getenv("INSTANTLY_API_KEY", "").strip()
+
+# --- Haiku ile karar verici (UCRETLI, varsayilan KAPALI) ---
+# Yalnizca kural tabanli cikarici isim bulamadiginda ve LLM_DECISION_MAKER=on (veya --llm) ise calisir.
+# Kimlik bilgisi: ANTHROPIC_API_KEY (yoksa modul kapali kalir).
+LLM_DECISION_MAKER = os.getenv("LLM_DECISION_MAKER", "off").strip().lower() in ("1", "on", "true", "yes")
+LLM_MODEL = os.getenv("LLM_MODEL", "claude-haiku-5-5").strip()
+LLM_PRICE_IN_PER_MTOK = _f("LLM_PRICE_IN_PER_MTOK", 0.10)    # Haiku 5.5 giris $/1M token
+LLM_PRICE_OUT_PER_MTOK = _f("LLM_PRICE_OUT_PER_MTOK", 0.50)  # Haiku 5.5 cikis $/1M token
+MAX_LLM_CALLS_PER_RUN = _i("MAX_LLM_CALLS_PER_RUN", 20)
+MAX_LLM_USD_PER_RUN = _f("MAX_LLM_USD_PER_RUN", 0.05)        # sert harcama tavani (calisma basina)
+LLM_MAX_INPUT_CHARS = _i("LLM_MAX_INPUT_CHARS", 12000)        # modele gonderilen site metni ust siniri

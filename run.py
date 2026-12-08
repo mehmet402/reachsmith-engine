@@ -49,6 +49,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-xlsx", action="store_true", help="Excel ciktisi uretme")
     p.add_argument("--no-cache", action="store_true", help="onbellegi kullanma")
     p.add_argument("--grid", type=int, default=1, help="Places buyuk bolge taramasi: n x n hucre (varsayilan 1)")
+    p.add_argument("--llm", action="store_true",
+                   help="UCRETLI: isim bulunamayan firmalarda Claude Haiku ile karar verici ara (ANTHROPIC_API_KEY gerekir; tavan .env)")
     p.add_argument("--dry-run", action="store_true", help="istek atmadan tahmini istek/kredi/maliyeti goster")
     p.add_argument("-v", "--verbose", action="store_true")
     return p
@@ -168,6 +170,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Hata: {exc}", file=sys.stderr)
         return 2
     source.budget = budget
+    from extract.llm import HaikuExtractor
+    llm = HaikuExtractor(enabled=True if args.llm else None)
+    if args.llm and not llm.enabled and not args.dry_run:
+        print("Hata: --llm icin .env icinde ANTHROPIC_API_KEY gerekli", file=sys.stderr)
+        return 2
     if hasattr(source, "grid"):
         source.grid = args.grid
 
@@ -178,6 +185,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {loc}:")
             for line in est["lines"]:
                 print("   -", line)
+            if llm.enabled or args.llm:
+                print("   -", llm.estimate_run(limit) + ("" if llm.enabled else " [ANTHROPIC_API_KEY yok: su an calismaz]"))
             for w in est["warnings"]:
                 print("   ! UYARI:", w)
         print("Hicbir istek atilmadi, veritabanina yazilmadi.")
@@ -198,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
             niche, loc, limit, source, verifier, sf, out_path=str(out_csv),
             xlsx_path=None if args.no_xlsx else str(out_csv.with_suffix(".xlsx")), budget=budget, exclude=exclude,
             cache=cache, registry=registry, profile=profile, include_chains=include_chains,
-            hints=profile.hints if profile else None, grid=args.grid)
+            hints=profile.hints if profile else None, grid=args.grid, llm=llm)
         print(format_summary(stats))
     return 0
 

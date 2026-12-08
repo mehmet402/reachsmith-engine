@@ -57,6 +57,7 @@
     </div>
   </div>
   <label class="check"><input type="checkbox" name="include_chains" value="1" {{ 'checked' if v.get('include_chains') }}> <span>Zincir / franchise firmaları da dahil et <span class="small">(varsayılan: hariç)</span></span></label>
+  <label class="check"><input type="checkbox" name="llm" value="1" {{ 'checked' if v.get('llm') }}> <span>İsim bulunamazsa Claude Haiku ile karar verici ara <span class="small">(ücretli, çok düşük: firma başı ~$0.001, tavan ${{ '%.2f' % llm_max_usd }} / çalıştırma; ANTHROPIC_API_KEY gerekir)</span></span></label>
   {% if needs_confirm %}
   <label class="check"><input type="checkbox" name="confirm_paid" value="1"> <span><b>Ücretli servis kullanılmasını onaylıyorum.</b></span></label>
   {% endif %}
