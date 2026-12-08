@@ -17,6 +17,17 @@ Copy-Item .env.example .env          # sonra .env'i düzenle
 .\venv\Scripts\python.exe -m pytest -q
 ```
 
+## Web arayüzü (yerel)
+Komut satırı yerine tarayıcıdan kullanmak için:
+
+```powershell
+.env\Scripts\Activate.ps1
+pip install -r requirements.txt   # ilk sefer (flask eklendi)
+python web.py                     # http://127.0.0.1:5000 açılır; kapatmak: Ctrl+C
+```
+
+Arayüz `run.py`'yi arka planda çalıştırır, aynı korumalar geçerlidir: önce "Tahmin et" (dry-run), ücretli servis (Google Places / ücretli doğrulayıcı) seçiliyse onay kutusu olmadan çalışmaz. Geçmiş, skora göre sıralı lead tablosu ve CSV/Excel indirme vardır. Yalnız bu bilgisayardan erişilir (127.0.0.1). Kod: `webui/`.
+
 ## Komutlar
 
 ```powershell

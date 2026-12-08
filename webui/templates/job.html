@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="kicker">{{ 'Tahmin · hiçbir istek atılmaz' if job.kind == 'tahmin' else 'Çalıştırma' }}</div>
+<h2 lang="en" style="font-size:44px;margin-top:0">{{ job.title }}</h2>
+<p id="state" class="small">Çalışıyor… Bu sayfayı açık tutabilirsin, kayıt kendiliğinden güncellenir.</p>
+<pre class="log" id="log">Başlatılıyor…</pre>
+<div class="btns" id="after" style="display:none">
+  {% if job.kind == 'tahmin' %}
+  <form method="post" action="{{ url_for('start') }}" id="runform">
+    {% set a = job.argv %}
+    <input type="hidden" name="profile" value="{{ a[a.index('--profile')+1] if '--profile' in a else '' }}">
+    <input type="hidden" name="niche" value="{{ a[a.index('--niche')+1] if '--niche' in a else '' }}">
+    <input type="hidden" name="location" value="{{ a[a.index('--location')+1] if '--location' in a else '' }}">
+    <input type="hidden" name="limit" value="{{ a[a.index('--limit')+1] if '--limit' in a else '' }}">
+    <input type="hidden" name="source" value="{{ a[a.index('--source')+1] if '--source' in a else '' }}">
+    <input type="hidden" name="verifier" value="{{ a[a.index('--verifier')+1] if '--verifier' in a else '' }}">
+    {% if '--include-chains' in a %}<input type="hidden" name="include_chains" value="1">{% endif %}
+    <button class="btn-primary" name="action" value="calistir">Bu ayarlarla çalıştır</button>
+  </form>
+  <a class="btn btn-ghost" href="{{ url_for('index') }}">Ayarları değiştir</a>
+  {% else %}
+  <a class="btn btn-primary" href="{{ url_for('history') }}">Sonuçları gör</a>
+  <a class="btn btn-ghost" href="{{ url_for('index') }}">Yeni arama</a>
+  {% endif %}
+</div>
+<script>
+const url = "{{ url_for('job_status', job_id=job.id) }}";
+async function tick() {
+  const r = await fetch(url); const d = await r.json();
+  const log = document.getElementById('log');
+  log.textContent = d.lines.length ? d.lines.join('\n') : 'Başlatılıyor…';
+  log.scrollTop = log.scrollHeight;
+  if (d.done) {
+    document.getElementById('state').textContent = d.rc === 0 ? 'Bitti.' : 'Hata ile bitti (kod ' + d.rc + '). Yukarıdaki kayda bak.';
+    document.getElementById('after').style.display = 'flex';
+  } else setTimeout(tick, 1500);
+}
+tick();
+</script>
+{% endblock %}

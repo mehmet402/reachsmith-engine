@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="kicker">Rehber</div>
+<h1>Nasıl<br><span class="g">kullanılır?</span></h1>
+<p class="lead">Bu araç bir sektör ve şehir için firma bulur, sitelerini tarar, karar vericiyi ve e-posta adresini çıkarır, sonra her firmaya bir skor verir. Sonuç Instantly’ye yüklenebilir bir listedir. Araç asla e-posta göndermez.</p>
+
+<h2>Adım <span class="g">adım</span></h2>
+<ol class="steps">
+  <li><b>Aramayı tanımla</b>“Yeni arama” sayfasında ya hazır bir profil seç ({{ profiles|join(', ') or 'henüz profil yok' }}) ya da niş ve şehir yaz. Niş İngilizce olmalı, örn. <code>commercial cleaning</code>, <code>law firm</code>. Şehir <code>Phoenix, AZ</code> biçiminde.</li>
+  <li><b>Firma sayısını küçük tut</b>Denemeler için 10–20 yeterli. Sayı büyüdükçe süre uzar (her site için birkaç saniye bekleniyor).</li>
+  <li><b>Önce “Tahmin et”</b>Bu düğme hiçbir istek atmaz. Kaç istek ve kredi harcanacağını, tahmini maliyeti ve süreyi gösterir.</li>
+  <li><b>Sonra “Çalıştır”</b>Firmalar bulunur, siteler taranır, e-postalar çıkarılır. İlerlemeyi canlı kayıtta görürsün. 20 firma yaklaşık 3–5 dakika sürer.</li>
+  <li><b>Sonuçlara bak</b>“Geçmiş” sayfasında çalıştırmayı aç. Tablo skora göre sıralıdır: en iyi adaylar en üstte.</li>
+  <li><b>İndir</b>“Excel indir” ile kendin incele, “CSV indir” ile Instantly’ye yükle. CSV’nin ilk sütunları Instantly’nin beklediği adlardır.</li>
+</ol>
+
+<h2>Ücretli <span class="g">ve ücretsiz</span></h2>
+<div class="row">
+  <div class="card"><span class="label">Ücretsiz (varsayılan)</span>Kaynak <b>osm</b> (OpenStreetMap) ve doğrulama <b>free</b> (yalnız MX kontrolü). Hiçbir anahtar gerekmez, hiçbir para harcanmaz.</div>
+  <div class="card"><span class="label">Ücretli (anahtar gerekir)</span>Kaynak <b>google_places</b> ve doğrulama <b>reoon / millionverifier / zerobounce</b>. Anahtarlar <code>.env</code> dosyasına yazılır. Bunlar seçiliyse araç <b>onay kutusu işaretlenmeden çalışmaz</b>; ayrıca çalıştırma başına istek ve kredi sınırları vardır.</div>
+</div>
+
+<h2>Tablodaki <span class="g">sütunlar</span></h2>
+<table>
+  <tr><td><b>Skor</b></td><td>0–100. Site sinyallerine (randevu formu, iş ilanı, yeni kuruluş vb.) ve Google puanına göre. Ağırlıklar <code>scoring.yaml</code> dosyasında.</td></tr>
+  <tr><td><b>Durum</b></td><td><span class="pill valid">valid</span> doğrulandı · <span class="pill catch_all">catch_all</span> sunucu her adresi kabul ediyor · <span class="pill mx_ok">mx_ok</span> alan adının e-posta sunucusu var ama adres doğrulanmadı · <span class="pill">unverified</span> kontrol edilmedi.</td></tr>
+  <tr><td><b>Kaynak</b></td><td><i>siteden</i>: adres firmanın sitesinde yazıyor. <i>kalıptan</i>: isimden tahmin edildi (ör. ad.soyad@).</td></tr>
+  <tr><td><b>Zincir</b></td><td>Franchise / zincir firmalar varsayılan olarak çıkarılır; formdaki kutu ile dahil edilebilir.</td></tr>
+</table>
+
+<h2>Arayüzü <span class="g">açmak</span></h2>
+<div class="card">
+  PowerShell’de proje klasöründe:
+  <pre class="log" style="min-height:0">.\venv\Scripts\Activate.ps1
+python web.py</pre>
+  Sonra tarayıcıda <code>http://127.0.0.1:5000</code> adresini aç. Kapatmak için PowerShell penceresinde <code>Ctrl + C</code>.
+  Arayüz yalnız bu bilgisayardan açılır; internete açık değildir.
+</div>
+{% endblock %}

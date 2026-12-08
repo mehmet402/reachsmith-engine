@@ -105,7 +105,7 @@ def write_xlsx(rows: list[dict], path: str | Path, info: dict | None = None) -> 
     ws.append(COLUMNS)
     for r in rows:
         ws.append([(float(r[c]) if c in NUMERIC and r[c] != "" else r[c]) for c in COLUMNS])
-    head_fill = PatternFill("solid", fgColor="1F3A5F")
+    head_fill = PatternFill("solid", fgColor="111A16")
     for i, col in enumerate(COLUMNS, 1):
         cell = ws.cell(row=1, column=i)
         cell.font = Font(bold=True, color="FFFFFF")
