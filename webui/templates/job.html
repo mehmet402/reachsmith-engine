@@ -15,7 +15,6 @@
     <input type="hidden" name="source" value="{{ a[a.index('--source')+1] if '--source' in a else '' }}">
     <input type="hidden" name="verifier" value="{{ a[a.index('--verifier')+1] if '--verifier' in a else '' }}">
     {% if '--include-chains' in a %}<input type="hidden" name="include_chains" value="1">{% endif %}
-    {% if '--llm' in a %}<input type="hidden" name="llm" value="1">{% endif %}
     <button class="btn-primary" name="action" value="calistir">Bu ayarlarla çalıştır</button>
   </form>
   <a class="btn btn-ghost" href="{{ url_for('index') }}">Ayarları değiştir</a>

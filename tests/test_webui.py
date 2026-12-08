@@ -112,19 +112,6 @@ def test_profile_argv():
     assert argv[:2] == ["--profile", "phoenix_cleaning"] and "--location" not in argv
 
 
-def test_llm_needs_key_then_confirm(env, monkeypatch):
-    c, runner, _ = env
-    data = {"niche": "law firm", "location": "Denver, CO", "limit": "5", "source": "osm", "verifier": "free",
-            "llm": "1", "action": "calistir"}
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    r = c.post("/baslat", data=data)
-    assert r.status_code == 400 and "ANTHROPIC_API_KEY" in r.get_data(as_text=True) and not runner.started
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
-    assert c.post("/baslat", data=data).status_code == 400 and not runner.started  # onay yok
-    r = c.post("/baslat", data={**data, "confirm_paid": "1"})
-    assert r.status_code == 302 and "--llm" in runner.started[-1][1]
-
-
 def test_save_profile(env):
     c, runner, _ = env
     data = {"niche": "law firm", "location": "Denver, CO", "limit": "7", "source": "osm", "action": "profil"}

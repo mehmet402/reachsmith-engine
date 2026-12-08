@@ -86,15 +86,9 @@ class JobRunner:
 
 
 # ---------------------------------------------------------------- yardimcilar
-def llm_active(use_llm: bool) -> bool:
-    return (use_llm or config.LLM_DECISION_MAKER) and bool(os.getenv("ANTHROPIC_API_KEY", "").strip())
-
-
-def paid_reasons(source: str, verifier: str, use_llm: bool = False) -> list[str]:
+def paid_reasons(source: str, verifier: str) -> list[str]:
     """Bu ayarlarla para/kredi harcanabilecek servisler (bos liste = tamamen ucretsiz)."""
     out = []
-    if llm_active(use_llm):
-        out.append(f"Claude Haiku karar verici (en fazla ${config.MAX_LLM_USD_PER_RUN:.2f} / çalıştırma)")
     if source == "google_places":
         out.append("Google Places (ücretsiz kota aşılırsa ücretli)")
     v = (verifier or config.VERIFIER or "auto").lower()
@@ -139,7 +133,7 @@ def resolve_form(form, profiles_dir: Path = PROFILES_DIR) -> tuple[dict, list[st
         errors.append(f"Bilinmeyen doğrulayıcı: {verifier}")
     settings = {"profile": profile_name, "niche": niche, "location": location, "locations": locations,
                 "limit": limit, "source": source, "verifier": verifier,
-                "include_chains": bool(form.get("include_chains")), "llm": bool(form.get("llm"))}
+                "include_chains": bool(form.get("include_chains"))}
     return settings, errors
 
 
@@ -155,8 +149,6 @@ def build_argv(s: dict, dry_run: bool) -> list[str]:
         argv += ["--verifier", s["verifier"]]
     if s["include_chains"]:
         argv.append("--include-chains")
-    if s.get("llm"):
-        argv.append("--llm")
     if dry_run:
         argv.append("--dry-run")
     return argv
@@ -196,9 +188,7 @@ def create_app(db_url: str | None = None, runner: JobRunner | None = None, root:
                 "default_verifier": config.VERIFIER, "v": values or {}, "errors": errors or [],
                 "needs_confirm": needs_confirm or [], "busy": runner.busy(),
                 "keys": {"Google Places": bool(config.GOOGLE_PLACES_API_KEY),
-                         **{n: c().is_available() for n, c in PAID.items()},
-                         "Claude (Haiku)": bool(os.getenv("ANTHROPIC_API_KEY", "").strip())},
-                "llm_max_usd": config.MAX_LLM_USD_PER_RUN}
+                         **{n: c().is_available() for n, c in PAID.items()}}}
 
     @app.get("/")
     def index():
@@ -226,10 +216,7 @@ def create_app(db_url: str | None = None, runner: JobRunner | None = None, root:
         if action != "calistir":
             job = runner.start("tahmin", "Tahmin: " + title, build_argv(s, dry_run=True))
             return redirect(url_for("job_page", job_id=job.id))
-        if s["llm"] and not llm_active(True):
-            return render_template("index.html", **form_ctx(
-                request.form, ["Haiku için .env dosyasına ANTHROPIC_API_KEY girilmeli."])), 400
-        paid = paid_reasons(s["source"], s["verifier"], s["llm"])
+        paid = paid_reasons(s["source"], s["verifier"])
         if paid and not request.form.get("confirm_paid"):
             return render_template("index.html", **form_ctx(request.form, needs_confirm=paid)), 400
         if runner.busy():
@@ -323,11 +310,9 @@ def create_app(db_url: str | None = None, runner: JobRunner | None = None, root:
                              "day_limit": budget.daily_limits.get(svc)})
         limits = {"Places isteği / çalıştırma": config.MAX_PLACES_REQUESTS_PER_RUN,
                   "Doğrulama kredisi / çalıştırma": config.MAX_VERIFICATIONS_PER_RUN,
-                  "Haiku isteği / çalıştırma": config.MAX_LLM_CALLS_PER_RUN,
-                  "Haiku harcama tavanı / çalıştırma": f"${config.MAX_LLM_USD_PER_RUN:.2f}",
                   "Site başına bekleme (sn)": config.CRAWL_DELAY_SECONDS}
         return render_template("settings.html", services=services, limits=limits,
-                               verifier=config.VERIFIER, llm_on=config.LLM_DECISION_MAKER,
+                               verifier=config.VERIFIER,
                                env_exists=(root / ".env").exists(), **{"keys": form_ctx()["keys"]})
 
     @app.get("/nasil")

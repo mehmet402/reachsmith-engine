@@ -18,7 +18,6 @@ from crawler.site import SiteData, crawl_site
 from email_finder.finder import EmailFinder
 from email_finder.verifier import EmailVerifier
 from extract.decision_maker import find_decision_maker
-from extract.llm import HaikuExtractor
 from filters.chains import ChainDetector
 from filters.exclude import ExcludeList
 from signals.engine import compute_signals
@@ -53,8 +52,6 @@ class RunStats:
     robots_blocked: int = 0
     crawl_fail: Counter = field(default_factory=Counter)  # acilamayan site nedenleri
     cost_places: float = 0.0
-    cost_llm: float = 0.0
-    llm_line: str = ""
     cost_verify: float = 0.0
     csv_rows: int = 0
     csv_path: str = ""
@@ -68,7 +65,7 @@ class RunStats:
 
     @property
     def total_cost(self) -> float:
-        return self.cost_places + self.cost_verify + self.cost_llm
+        return self.cost_places + self.cost_verify
 
     @property
     def cost_per_lead(self) -> float:
@@ -95,7 +92,6 @@ class Ctx:
     ephemeral: dict = field(default_factory=dict)
     state: str = ""
     city: str = ""
-    llm: HaikuExtractor | None = None
 
 
 def _fallback_name(domain: str) -> str:
@@ -177,11 +173,6 @@ def process_company(ctx: Ctx, src: SrcCompany, places_share: float, known_chain:
     skip_emails = bool(chain_reason) and not ctx.include_chains  # zincir icin kredi harcama
 
     dm = find_decision_maker(site, ctx.target_titles)
-    llm_usd = 0.0
-    if not dm.first_name and ctx.llm is not None and ctx.llm.enabled:
-        llm_dm, llm_usd = ctx.llm.extract(site)
-        if llm_dm is not None:
-            dm = llm_dm
     verify_before = ctx.budget.run_usd[ctx.verifier.name] if ctx.budget else 0.0
     checks_before = ctx.finder.checks
     leads = [] if skip_emails else ctx.finder.find(
@@ -223,7 +214,7 @@ def process_company(ctx: Ctx, src: SrcCompany, places_share: float, known_chain:
     if places_share:
         s.add(CostEvent(company_id=company.id, run_id=ctx.run.id, kind="places", units=1, usd=places_share))
     s.add(CostEvent(company_id=company.id, run_id=ctx.run.id, kind="verify", units=n_checks, usd=verify_usd))
-    s.add(CostEvent(company_id=company.id, run_id=ctx.run.id, kind="llm", units=1 if llm_usd else 0, usd=llm_usd))
+    s.add(CostEvent(company_id=company.id, run_id=ctx.run.id, kind="llm", units=0, usd=0.0))  # kural tabanli: 0
     s.commit()
 
     stats.processed += 1
@@ -235,7 +226,6 @@ def process_company(ctx: Ctx, src: SrcCompany, places_share: float, known_chain:
     stats.decision_makers_yes += dm.icp_fit == "yes"
     stats.with_email += any(l.status in DEFAULT_STATUSES for l in leads)
     stats.cost_verify += verify_usd
-    stats.cost_llm += llm_usd
     stats.cost_places += places_share
     stats.scores.append(result.score)
     for h, _, _ in result.hits:
@@ -262,7 +252,7 @@ def run_pipeline(
     budget: Budget | None = None, exclude: ExcludeList | None = None, cache: Cache | None = None,
     registry: RegistrySource | None = None, profile=None, include_chains: bool = False,
     xlsx_path: str | None = None, hints: dict | None = None, scoring: dict | None = None,
-    stats: RunStats | None = None, grid: int = 1, llm: HaikuExtractor | None = None,
+    stats: RunStats | None = None, grid: int = 1,
 ) -> RunStats:
     fetcher = fetcher or PoliteFetcher()
     stats = stats or RunStats()
@@ -295,7 +285,7 @@ def run_pipeline(
         stats.found = len(found)
 
         ctx = Ctx(session, run, fetcher, EmailFinder(verifier), verifier, budget, cache, exclude, ChainDetector(),
-                  registry, scoring, stats, include_chains, target_titles, weights, state=state, city=city, llm=llm)
+                  registry, scoring, stats, include_chains, target_titles, weights, state=state, city=city)
         fresh: list[SrcCompany] = []
         seen_domains: set[str] = set()
         known = {c.domain: c for c in session.scalars(select(Company))}
@@ -335,7 +325,6 @@ def run_pipeline(
                 log.exception("Firma islenemedi: %s", c.domain)
                 progress(f"  {i}/{len(fresh)} {c.domain} HATA: {exc}")
         stats.robots_blocked = fetcher.blocked_by_robots
-        stats.llm_line = llm.summary() if llm else ""
         stats.cache_hits = dict(cache.hits) if cache else {}
         if budget:
             stats.usage_lines = budget.summary_lines()
@@ -407,11 +396,9 @@ def format_summary(stats: RunStats) -> str:
         f"  E-postalar durum: {dict(stats.emails_by_status)} | kaynak: {dict(stats.emails_by_source)}",
         f"  Skor: ort {avg:.1f}, en yuksek {max(stats.scores, default=0):.0f}, >=50: {sum(s >= 50 for s in stats.scores)} | "
         f"sinyaller: {dict(stats.signal_counts.most_common())}",
-        f"  Maliyet: toplam ${stats.total_cost:.4f} (places ${stats.cost_places:.4f}, dogrulama ${stats.cost_verify:.4f}, LLM ${stats.cost_llm:.4f})",
+        f"  Maliyet: toplam ${stats.total_cost:.4f} (places ${stats.cost_places:.4f}, dogrulama ${stats.cost_verify:.4f}, LLM $0)",
         f"  CSV satiri: {stats.csv_rows} | lead basi maliyet: ${stats.cost_per_lead:.4f}",
     ]
-    if stats.llm_line:
-        lines.append(f"  {stats.llm_line}")
     if stats.cache_hits:
         lines.append(f"  Onbellek isabeti: {stats.cache_hits}")
     for u in stats.usage_lines:

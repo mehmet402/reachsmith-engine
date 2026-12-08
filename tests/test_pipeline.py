@@ -76,23 +76,3 @@ def test_restricted_places_fields_not_persisted():
         row = s.query(DbCompany).one()
         assert (row.name, row.phone, row.address, row.rating, row.review_count, row.source_id) == \
                ("Site Name", "555", "", None, None, "pid")
-
-
-@responses.activate
-def test_llm_only_when_rules_find_no_name(tmp_path):
-    from tests.test_llm import client
-    from extract.llm import HaikuExtractor
-    nameless = "<html><body><h1>About</h1><p>" + "We clean offices across Phoenix. " * 20 + \
-               "Questions? Ask Maria Lopez for a quote.</p><a href='mailto:info@d.com'>x</a></body></html>"
-    for dom, body in (("a.com", PAGE), ("d.com", nameless)):
-        responses.add(responses.GET, f"https://{dom}/robots.txt", status=404)
-        responses.add(responses.GET, f"https://{dom}", body=body, content_type="text/html")
-        for p in ("contact", "about", "team"):
-            responses.add(responses.GET, f"https://{dom}/{p}", status=404)
-    c = client({"first_name": "Maria", "last_name": "Lopez", "title": "Founder", "icp_fit": "yes", "reason": "founder"})
-    llm = HaikuExtractor(enabled=True, client=c)
-    comps = [Company("A Co", "https://a.com", source="fake"), Company("D Co", "https://d.com", source="fake")]
-    stats = run_pipeline("n", "Phoenix, AZ", 2, FakeSource(comps), FakeVerifier(), make_session_factory("sqlite://"),
-                         PoliteFetcher(delay=0), str(tmp_path / "o.csv"), progress=lambda *_: None, llm=llm)
-    assert llm.calls == 1  # a.com'da kural tabanli isim buldu, LLM cagrilmadi
-    assert stats.cost_llm > 0 and stats.names_found == 2 and "Haiku: 1 istek" in stats.llm_line

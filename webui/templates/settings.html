@@ -6,7 +6,7 @@
 {% if not env_exists %}<div class="msg warn"><b>.env dosyası yok.</b> PowerShell'de proje klasöründe <code>Copy-Item .env.example .env</code> çalıştır, sonra anahtarları içine yapıştır.</div>{% endif %}
 <h2>API <span class="g">anahtarları</span></h2>
 <div class="stats">{% for name, ok in keys.items() %}<span class="pill {{ 'on' if ok else 'off' }}">{{ name }}: {{ 'var' if ok else 'yok' }}</span>{% endfor %}</div>
-<p class="small">Varsayılan doğrulayıcı: <b>{{ verifier }}</b> · Haiku karar verici her çalıştırmada: <b>{{ 'açık' if llm_on else 'kapalı (formdan tek seferlik açılabilir)' }}</b></p>
+<p class="small">Varsayılan doğrulayıcı: <b>{{ verifier }}</b></p>
 <h2>Bu ayki <span class="g">kullanım</span></h2>
 <table>
   <thead><tr><th>Servis</th><th class="num">Bu ay</th><th class="num">Aylık sınır</th><th class="num">Ücretsiz kota</th><th class="num">Bugün</th></tr></thead>
