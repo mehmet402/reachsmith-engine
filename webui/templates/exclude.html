@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="kicker">Hariç tutma listesi · exclude.csv</div>
+<h1>Hariç<br><span class="g">tut.</span></h1>
+<p class="lead">Buradaki e-postalar ve alan adları hiçbir çıktıya girmez, siteleri de taranmaz. Mevcut müşterilerini, rakiplerini ve daha önce Instantly'ye yüklediğin firmaları buraya ekle.</p>
+{% if msg %}<div class="msg ok">{{ msg }}</div>{% endif %}
+{% if request.args.get('eklendi') %}<div class="msg ok">{{ request.args.get('eklendi') }} alan adı listeye eklendi.</div>{% endif %}
+<div class="grid2">
+<form class="card" method="post">
+  <label class="label" for="content">Her satıra bir değer</label>
+  <textarea id="content" name="content" rows="18" style="width:100%;font-family:'JetBrains Mono',Consolas,monospace;font-size:13px;padding:12px;border:1px solid #CBD5CF;border-radius:10px">{{ content }}</textarea>
+  <div class="btns"><button class="btn-primary">Kaydet</button></div>
+</form>
+<div>
+  <div class="card">
+    <span class="label">Şu an listede</span>
+    <div class="stats" style="margin:6px 0 0">
+      <div class="stat"><span class="label">E-posta</span><b>{{ n_emails }}</b></div>
+      <div class="stat"><span class="label">Alan adı</span><b>{{ n_domains }}</b></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <span class="label">Nasıl yazılır</span>
+    <ul class="small" style="padding-left:18px;margin:0">
+      <li><code>ali@firma.com</code> → yalnız bu e-posta</li>
+      <li><code>firma.com</code> ya da <code>@firma.com</code> → bu firmanın tamamı (alt alan adları dahil)</li>
+      <li><code>#</code> ile başlayan satırlar not olarak sayılır</li>
+    </ul>
+    <p class="small">Bir çalıştırmanın tüm firmalarını tek tıkla eklemek için o çalıştırmanın sayfasındaki “Bu firmaları hariç tut” düğmesini kullan.</p>
+  </div>
+</div>
+</div>
+{% endblock %}

@@ -14,6 +14,7 @@
   <a class="btn btn-ghost" href="{{ url_for('download', run_id=run.id, fmt='csv') }}">CSV indir (Instantly)</a>
   {% if only_dm %}<a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=run.id) }}">Tümünü göster</a>
   {% else %}<a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=run.id, karar=1) }}">Yalnız kişi adı olanlar</a>{% endif %}
+  <form method="post" action="{{ url_for('exclude_run', run_id=run.id) }}" style="display:inline" onsubmit="return confirm('Bu çalıştırmadaki tüm firmalar hariç tutma listesine eklensin mi? Sonraki aramalarda çıkmazlar.')"><button class="btn-ghost btn-sm">Bu firmaları hariç tut</button></form>
   {% if not hepsi %}<a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=run.id, hepsi=1) }}">Geçersizleri de göster</a>{% endif %}
 </div>
 <p class="small">Skora göre sıralı (yüksek skor = daha iyi aday). İndirilen dosyalar geçersiz e-postaları içermez.</p>

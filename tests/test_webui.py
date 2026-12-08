@@ -32,13 +32,19 @@ def env(tmp_path, monkeypatch):
     with make_session_factory(url)() as s:
         run = seed(s)
     runner = FakeRunner()
-    app = create_app(url, runner=runner)
-    return app.test_client(), runner, run.id
+    profiles = tmp_path / "profiles"
+    profiles.mkdir()
+    (profiles / "phoenix_cleaning.yaml").write_text("niche: commercial cleaning\nlocations: ['Phoenix, AZ']\n", encoding="utf-8")
+    app = create_app(url, runner=runner, root=tmp_path, profiles_dir=profiles)
+    app.config["TMP"] = tmp_path
+    c = app.test_client()
+    c.tmp = tmp_path
+    return c, runner, run.id
 
 
 def test_pages_render(env):
     c, _, run_id = env
-    for path in ("/", "/gecmis", "/nasil", f"/calisma/{run_id}"):
+    for path in ("/", "/gecmis", "/nasil", "/haric", "/ayarlar", f"/calisma/{run_id}"):
         r = c.get(path)
         assert r.status_code == 200, path
     page = c.get(f"/calisma/{run_id}").get_data(as_text=True)
@@ -100,7 +106,7 @@ def test_paid_reasons(monkeypatch):
 
 
 def test_profile_argv():
-    s, errors = resolve_form({"profile": "phoenix_cleaning", "limit": "3"})
+    s, errors = resolve_form({"profile": "phoenix_cleaning", "limit": "3"})  # gercek profiles/ klasoru
     assert not errors and s["niche"] == "commercial cleaning"
     argv = build_argv(s, dry_run=True)
     assert argv[:2] == ["--profile", "phoenix_cleaning"] and "--location" not in argv
@@ -117,3 +123,29 @@ def test_llm_needs_key_then_confirm(env, monkeypatch):
     assert c.post("/baslat", data=data).status_code == 400 and not runner.started  # onay yok
     r = c.post("/baslat", data={**data, "confirm_paid": "1"})
     assert r.status_code == 302 and "--llm" in runner.started[-1][1]
+
+
+def test_save_profile(env):
+    c, runner, _ = env
+    data = {"niche": "law firm", "location": "Denver, CO", "limit": "7", "source": "osm", "action": "profil"}
+    assert c.post("/baslat", data={**data, "profile_name": "Bad Name!"}).status_code == 400
+    r = c.post("/baslat", data={**data, "profile_name": "denver_hukuk"})
+    assert r.status_code == 302 and not runner.started
+    from icp_profile import load_profile
+    p = load_profile("denver_hukuk", c.tmp / "profiles")
+    assert p.niche == "law firm" and p.locations == ["Denver, CO"] and p.limit == 7 and p.exclude_chains
+    assert c.post("/baslat", data={**data, "profile_name": "denver_hukuk"}).status_code == 409
+    assert "denver_hukuk" in c.get("/").get_data(as_text=True)
+
+
+def test_exclude_editor_and_run_exclude(env):
+    c, _, run_id = env
+    r = c.post("/haric", data={"content": "email\nfoo@bar.com\nrakip.com\n"})
+    assert r.status_code == 200 and (c.tmp / "exclude.csv").read_text(encoding="utf-8").count("\n") == 3
+    assert "Kaydedildi" in r.get_data(as_text=True)
+    r = c.post(f"/calisma/{run_id}/haric-tut")
+    assert r.status_code == 302
+    text = (c.tmp / "exclude.csv").read_text(encoding="utf-8")
+    assert "a.com" in text and "rakip.com" in text
+    c.post(f"/calisma/{run_id}/haric-tut")  # ikinci kez eklemez
+    assert (c.tmp / "exclude.csv").read_text(encoding="utf-8").count("a.com") == 1

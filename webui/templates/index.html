@@ -5,6 +5,7 @@
 <p class="lead">Bir sektör ve şehir seç. Önce <b>Tahmin et</b> ile ne kadar istek ve kredi harcanacağını gör, sonra <b>Çalıştır</b> de. Sonuçlar Geçmiş sayfasına düşer.</p>
 
 {% if busy %}<div class="msg warn">Şu an bir çalıştırma sürüyor: <a href="{{ url_for('job_page', job_id=busy.id) }}">{{ busy.title }}</a>. Yeni bir çalıştırma için bitmesini bekle.</div>{% endif %}
+{% if request.args.get('kaydedildi') %}<div class="msg ok">“{{ request.args.get('kaydedildi') }}” profili kaydedildi ve seçildi.</div>{% endif %}
 {% for e in errors %}<div class="msg err">{{ e }}</div>{% endfor %}
 
 <div class="grid2">
@@ -65,6 +66,12 @@
     <button class="btn-primary" name="action" value="tahmin">Tahmin et (ücretsiz)</button>
     <button class="btn-ghost" name="action" value="calistir">Çalıştır</button>
   </div>
+  <details style="margin-top:14px"><summary class="label" style="cursor:pointer">Bu ayarları profil olarak kaydet</summary>
+    <div class="row" style="margin-top:10px">
+      <input type="text" name="profile_name" placeholder="orn. denver_hukuk" value="{{ v.get('profile_name','') }}">
+      <button class="btn-ghost btn-sm" name="action" value="profil">Profili kaydet</button>
+    </div>
+  </details>
   <p class="small">Geliştirme sırasında 10–20 firma ile dene. Her şehir ayrı bir çalıştırma olarak kaydedilir.</p>
 </form>
 

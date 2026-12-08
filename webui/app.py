@@ -7,6 +7,7 @@ Bu uygulama HICBIR ZAMAN e-posta gondermez.
 from __future__ import annotations
 
 import io
+import re
 import os
 import tempfile
 import subprocess
@@ -25,7 +26,9 @@ if str(ROOT) not in sys.path:
 
 import config  # noqa: E402
 from email_finder.verifier import PAID  # noqa: E402
-from icp_profile import ProfileError, list_profiles, load_profile  # noqa: E402
+from icp_profile import PROFILES_DIR, ProfileError, list_profiles, load_profile  # noqa: E402
+from filters.exclude import ExcludeList  # noqa: E402
+from storage.usage import Budget  # noqa: E402
 from sources import REGISTRY  # noqa: E402
 from storage.db import make_session_factory  # noqa: E402
 from storage.export import build_rows, write_csv, write_xlsx  # noqa: E402
@@ -105,14 +108,14 @@ def paid_reasons(source: str, verifier: str, use_llm: bool = False) -> list[str]
     return out
 
 
-def resolve_form(form) -> tuple[dict, list[str]]:
+def resolve_form(form, profiles_dir: Path = PROFILES_DIR) -> tuple[dict, list[str]]:
     """Formu dogrula -> (ayarlar, hatalar)."""
     errors: list[str] = []
     profile_name = (form.get("profile") or "").strip()
     profile = None
     if profile_name:
         try:
-            profile = load_profile(profile_name)
+            profile = load_profile(profile_name, profiles_dir)
         except ProfileError as exc:
             errors.append(str(exc))
     niche = (form.get("niche") or "").strip() or (profile.niche if profile else "")
@@ -160,9 +163,26 @@ def build_argv(s: dict, dry_run: bool) -> list[str]:
 
 
 # ---------------------------------------------------------------- uygulama
-def create_app(db_url: str | None = None, runner: JobRunner | None = None) -> Flask:
+PROFILE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,40}$")
+
+
+def profile_yaml(name: str, s: dict) -> str:
+    import yaml
+    data = {"description": f"Arayuzden kaydedildi ({datetime.now():%Y-%m-%d})", "niche": s["niche"],
+            "locations": s["locations"], "source": s["source"], "limit": s["limit"]}
+    if s["verifier"]:
+        data["verifier"] = s["verifier"]
+    data["filters"] = {"exclude_chains": not s["include_chains"]}
+    return yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
+
+
+def create_app(db_url: str | None = None, runner: JobRunner | None = None, root: Path | None = None,
+               profiles_dir: Path | None = None) -> Flask:
     app = Flask(__name__)
     app.config["DB_URL"] = db_url
+    root = root or ROOT
+    profiles_dir = profiles_dir or PROFILES_DIR
+    exclude_path = root / "exclude.csv"
     runner = runner or JobRunner()
     app.extensions["runner"] = runner
     sf = make_session_factory(db_url)
@@ -172,7 +192,7 @@ def create_app(db_url: str | None = None, runner: JobRunner | None = None) -> Fl
         return {"nav": request.endpoint}
 
     def form_ctx(values: dict | None = None, errors=None, needs_confirm=None):
-        return {"profiles": list_profiles(), "sources": sorted(REGISTRY), "verifiers": VERIFIERS,
+        return {"profiles": list_profiles(profiles_dir), "sources": sorted(REGISTRY), "verifiers": VERIFIERS,
                 "default_verifier": config.VERIFIER, "v": values or {}, "errors": errors or [],
                 "needs_confirm": needs_confirm or [], "busy": runner.busy(),
                 "keys": {"Google Places": bool(config.GOOGLE_PLACES_API_KEY),
@@ -187,10 +207,22 @@ def create_app(db_url: str | None = None, runner: JobRunner | None = None) -> Fl
     @app.post("/baslat")
     def start():
         action = request.form.get("action", "tahmin")
-        s, errors = resolve_form(request.form)
+        s, errors = resolve_form(request.form, profiles_dir)
         if errors:
             return render_template("index.html", **form_ctx(request.form, errors)), 400
         title = f"{s['niche']} / {', '.join(s['locations'])} / {s['limit']} firma"
+        if action == "profil":
+            name = (request.form.get("profile_name") or "").strip().lower()
+            if not PROFILE_NAME_RE.match(name):
+                return render_template("index.html", **form_ctx(request.form, [
+                    "Profil adı 2-41 karakter olmalı: küçük harf, rakam, - ve _ (örn. denver_hukuk)."])), 400
+            path = profiles_dir / f"{name}.yaml"
+            if path.exists() and not request.form.get("overwrite"):
+                return render_template("index.html", **form_ctx(request.form, [
+                    f"'{name}' adında bir profil zaten var. Başka bir ad seç."])), 409
+            profiles_dir.mkdir(parents=True, exist_ok=True)
+            path.write_text(profile_yaml(name, s), encoding="utf-8")
+            return redirect(url_for("index", profile=name, kaydedildi=name))
         if action != "calistir":
             job = runner.start("tahmin", "Tahmin: " + title, build_argv(s, dry_run=True))
             return redirect(url_for("job_page", job_id=job.id))
@@ -256,8 +288,50 @@ def create_app(db_url: str | None = None, runner: JobRunner | None = None) -> Fl
                              mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         abort(404)
 
+    @app.route("/haric", methods=["GET", "POST"])
+    def exclude():
+        msg = ""
+        if request.method == "POST":
+            text = request.form.get("content", "").replace("\r\n", "\n")
+            exclude_path.write_text(text.strip() + "\n", encoding="utf-8")
+            msg = "Kaydedildi."
+        content = exclude_path.read_text(encoding="utf-8-sig") if exclude_path.exists() else "email\n"
+        ex = ExcludeList.load(exclude_path)
+        return render_template("exclude.html", content=content, n_emails=len(ex.emails),
+                               n_domains=len(ex.domains), msg=msg)
+
+    @app.post("/calisma/<int:run_id>/haric-tut")
+    def exclude_run(run_id):
+        """Bu calismanin domainlerini exclude.csv'ye ekle (or. Instantly'ye yuklendikten sonra tekrar cikmasin)."""
+        _, rows = _rows(run_id, False)
+        ex = ExcludeList.load(exclude_path)
+        new = sorted({r["domain"] for r in rows if r["domain"] and not ex.blocks_domain(r["domain"])})
+        if new:
+            old = exclude_path.read_text(encoding="utf-8-sig") if exclude_path.exists() else "email\n"
+            exclude_path.write_text(old.rstrip("\n") + f"\n# calisma #{run_id}\n" + "\n".join(new) + "\n",
+                                    encoding="utf-8")
+        return redirect(url_for("exclude", eklendi=len(new)))
+
+    @app.get("/ayarlar")
+    def settings():
+        budget = Budget(sf)
+        services = []
+        for svc in sorted(set(budget.monthly_limits) | set(budget.free_quota)):
+            services.append({"name": svc, "month": budget.month_used(svc),
+                             "limit": budget.monthly_limits.get(svc), "free": budget.free_quota.get(svc),
+                             "day": budget.day_used(svc) if svc in budget.daily_limits else None,
+                             "day_limit": budget.daily_limits.get(svc)})
+        limits = {"Places isteği / çalıştırma": config.MAX_PLACES_REQUESTS_PER_RUN,
+                  "Doğrulama kredisi / çalıştırma": config.MAX_VERIFICATIONS_PER_RUN,
+                  "Haiku isteği / çalıştırma": config.MAX_LLM_CALLS_PER_RUN,
+                  "Haiku harcama tavanı / çalıştırma": f"${config.MAX_LLM_USD_PER_RUN:.2f}",
+                  "Site başına bekleme (sn)": config.CRAWL_DELAY_SECONDS}
+        return render_template("settings.html", services=services, limits=limits,
+                               verifier=config.VERIFIER, llm_on=config.LLM_DECISION_MAKER,
+                               env_exists=(root / ".env").exists(), **{"keys": form_ctx()["keys"]})
+
     @app.get("/nasil")
     def howto():
-        return render_template("howto.html", profiles=list_profiles())
+        return render_template("howto.html", profiles=list_profiles(profiles_dir))
 
     return app

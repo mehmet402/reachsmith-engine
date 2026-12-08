@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="kicker">Ayarlar · kota · anahtarlar</div>
+<h1>Ayar<span class="g">lar</span></h1>
+<p class="lead">Bu sayfa yalnız bilgi verir. Değiştirmek için proje klasöründeki <code>.env</code> dosyasını Not Defteri ile aç, kaydet ve arayüzü yeniden başlat.</p>
+{% if not env_exists %}<div class="msg warn"><b>.env dosyası yok.</b> PowerShell'de proje klasöründe <code>Copy-Item .env.example .env</code> çalıştır, sonra anahtarları içine yapıştır.</div>{% endif %}
+<h2>API <span class="g">anahtarları</span></h2>
+<div class="stats">{% for name, ok in keys.items() %}<span class="pill {{ 'on' if ok else 'off' }}">{{ name }}: {{ 'var' if ok else 'yok' }}</span>{% endfor %}</div>
+<p class="small">Varsayılan doğrulayıcı: <b>{{ verifier }}</b> · Haiku karar verici her çalıştırmada: <b>{{ 'açık' if llm_on else 'kapalı (formdan tek seferlik açılabilir)' }}</b></p>
+<h2>Bu ayki <span class="g">kullanım</span></h2>
+<table>
+  <thead><tr><th>Servis</th><th class="num">Bu ay</th><th class="num">Aylık sınır</th><th class="num">Ücretsiz kota</th><th class="num">Bugün</th></tr></thead>
+  <tbody>
+  {% for s in services %}
+  <tr><td><b>{{ s.name }}</b></td><td class="num">{{ s.month }}</td><td class="num">{{ s.limit or '-' }}</td><td class="num">{{ s.free or '-' }}</td>
+      <td class="num">{{ '%s / %s' % (s.day, s.day_limit) if s.day is not none else '-' }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Harcama <span class="g">korumaları</span></h2>
+<table>
+  {% for k, v in limits.items() %}<tr><td>{{ k }}</td><td class="num mono">{{ v }}</td></tr>{% endfor %}
+</table>
+<p class="small">Sınıra ulaşıldığında araç durur ya da kalan adresleri “unverified” bırakır; asla sınırı aşmaz.</p>
+{% endblock %}

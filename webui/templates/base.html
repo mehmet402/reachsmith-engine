@@ -82,6 +82,8 @@
   <nav>
     <a href="{{ url_for('index') }}" class="{{ 'on' if nav in ('index','start') }}">Yeni arama</a>
     <a href="{{ url_for('history') }}" class="{{ 'on' if nav in ('history','run_page') }}">Geçmiş</a>
+    <a href="{{ url_for('exclude') }}" class="{{ 'on' if nav == 'exclude' }}">Hariç tut</a>
+    <a href="{{ url_for('settings') }}" class="{{ 'on' if nav == 'settings' }}">Ayarlar</a>
     <a href="{{ url_for('howto') }}" class="{{ 'on' if nav == 'howto' }}">Nasıl kullanılır</a>
   </nav>
 </div></header>

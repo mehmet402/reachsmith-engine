@@ -28,6 +28,17 @@ python web.py                     # http://127.0.0.1:5000 açılır; kapatmak: C
 
 Arayüz `run.py`'yi arka planda çalıştırır, aynı korumalar geçerlidir: önce "Tahmin et" (dry-run), ücretli servis (Google Places / ücretli doğrulayıcı) seçiliyse onay kutusu olmadan çalışmaz. Geçmiş, skora göre sıralı lead tablosu ve CSV/Excel indirme vardır. Yalnız bu bilgisayardan erişilir (127.0.0.1). Kod: `webui/`.
 
+### Arayüzdeki diğer sayfalar
+- **Hariç tut:** `exclude.csv`'yi tarayıcıdan düzenle; bir çalıştırmanın tüm firmalarını tek tıkla ekle.
+- **Ayarlar:** hangi API anahtarı var, bu ayki kota kullanımı, çalıştırma başı harcama tavanları.
+- **Profil kaydet:** yeni arama formundaki ayarları `profiles/<ad>.yaml` olarak sakla.
+
+## Haiku ile karar verici (isteğe bağlı, ÜCRETLİ, varsayılan KAPALI)
+Kural tabanlı çıkarıcı isim bulamazsa Claude Haiku (`claude-haiku-5-5`) site metninden karar vericiyi bulur.
+`.env`: `ANTHROPIC_API_KEY=...` ve ya `LLM_DECISION_MAKER=on` ya da tek çalıştırma için `python run.py ... --llm`
+(arayüzde onay kutusu). Tavanlar: `MAX_LLM_CALLS_PER_RUN=20`, `MAX_LLM_USD_PER_RUN=0.05`. Modelin döndürdüğü isim
+sitede geçmiyorsa kullanılmaz.
+
 ## Komutlar
 
 ```powershell
