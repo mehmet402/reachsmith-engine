@@ -1,0 +1,12 @@
+description: Austin (TX) ticari temizlik (OSM ile ucretsiz; Texas sicili ile yeni kurulus sinyali)
+niche: commercial cleaning
+locations:
+  - "Austin, TX"
+source: osm
+limit: 20
+keywords: [janitorial, "office cleaning"]
+target_titles: [owner, founder, president, "general manager", "operations manager"]
+filters:
+  exclude_chains: true
+  require_decision_maker: false
+  min_score: 0

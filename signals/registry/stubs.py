@@ -1,10 +1,11 @@
-"""Iskelet adapter'lar (KAPALI). Her biri icin yapilacak is:
+"""Iskelet adapter'lar (KAPALI). 2026-12 arastirmasi (Socrata katalogu + eyalet siteleri):
 
-- AZ: Arizona Corporation Commission eCorp aramasi acik/anahtarsiz bir API sunmuyor (web formu);
-  kazima yerine toplu veri dosyasi (bulk) ya da veri sozlesmesi gerekir -> ssartlar netlesince.
-- UT: Utah Division of Corporations; data.utah.gov'da is kayitlari veri seti var mi kontrol et (Socrata olabilir).
-- TX: Texas Comptroller/SOS; data.texas.gov Socrata veri setleri (ornegin franchise tax permit sahipleri)
-  Colorado adapter'i gibi yazilabilir (veri seti kimligi + alan adlari dogrulanmali).
+- AZ: Arizona Corporation Commission eCorp acik/anahtarsiz API ya da acik veri seti sunmuyor (yalniz web formu).
+  Kazima yapmiyoruz. Secenek: ACC'den ucretli toplu veri (bulk) talebi. Sehir verileri (or. Mesa) yalniz
+  toplam sayi iceriyor, firma bazli degil.
+- UT: Utah Division of Corporations icin acik veri seti bulunamadi (opendata.utah.gov katalogunda yok);
+  yalniz web arama formu var. Secenek: Utah'in ucretli "business entity data" listesi.
+- TX: UYGULANDI -> signals/registry/texas.py (data.texas.gov Active Franchise Taxpayers).
 """
 from __future__ import annotations
 
@@ -27,5 +28,3 @@ class UtahRegistry(_Stub):
     state = "UT"
 
 
-class TexasRegistry(_Stub):
-    state = "TX"

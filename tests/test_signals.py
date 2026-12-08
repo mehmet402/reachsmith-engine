@@ -94,8 +94,25 @@ def test_colorado_registry_lookup():
 
 
 def test_other_state_registries_are_disabled_stubs():
-    assert get_registry("AZ") is None and get_registry("TX") is None and get_registry("ZZ") is None
-    assert get_registry("CO") is not None
+    assert get_registry("AZ") is None and get_registry("UT") is None and get_registry("ZZ") is None
+    assert get_registry("CO") is not None and get_registry("TX") is not None
+
+
+@responses.activate
+def test_texas_registry_lookup():
+    from signals.registry.texas import URL, TexasRegistry
+    responses.add(responses.GET, URL, json=[
+        {"taxpayer_name": "ACME CLEANING LLC", "taxpayer_city": "DALLAS", "sos_status_code": "A",
+         "sos_charter_date": "2019-02-01T00:00:00.000"},
+        {"taxpayer_name": "ACME CLEANING, INC.", "taxpayer_city": "AUSTIN", "sos_status_code": "A",
+         "responsibility_beginning_date": "2026-05-04T00:00:00.000"},
+        {"taxpayer_name": "ACME CLEANING SUPPLY LLC", "taxpayer_city": "AUSTIN", "sos_status_code": "A",
+         "sos_charter_date": "2026-11-01T00:00:00.000"}])
+    reg = TexasRegistry(gap=0)
+    rec = reg.lookup("Acme Cleaning", "Austin")
+    assert rec and rec.formed == date(2026, 5, 4) and rec.city == "Austin"  # sehir eslesmesi, yedek tarih
+    assert "upper(taxpayer_name) like '%ACME CLEANING%'" in responses.calls[0].request.params["$where"]
+    assert reg.lookup("Acme Cleaning", "Houston").formed == date(2019, 2, 1)  # sehir yoksa ilk tam eslesme
 
 
 def test_paid_signals_disabled():

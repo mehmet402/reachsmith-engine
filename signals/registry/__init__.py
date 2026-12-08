@@ -1,7 +1,8 @@
-"""Eyalet sicilleri. Calisan ornek: Colorado. Digerleri iskelet (kapali)."""
+"""Eyalet sicilleri. Calisan: Colorado, Texas. AZ/UT iskelet (acik veri yok; bkz. stubs.py)."""
 from signals.registry.base import RegistryRecord, RegistrySource
 from signals.registry.colorado import ColoradoRegistry
-from signals.registry.stubs import ArizonaRegistry, TexasRegistry, UtahRegistry
+from signals.registry.stubs import ArizonaRegistry, UtahRegistry
+from signals.registry.texas import TexasRegistry
 
 REGISTRIES: dict[str, type[RegistrySource]] = {
     "CO": ColoradoRegistry, "AZ": ArizonaRegistry, "UT": UtahRegistry, "TX": TexasRegistry,
