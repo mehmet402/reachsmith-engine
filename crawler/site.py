@@ -10,7 +10,7 @@ from urllib.parse import unquote, urljoin, urlparse
 from bs4 import BeautifulSoup
 
 from crawler.features import page_features
-from crawler.fetcher import PoliteFetcher
+from crawler.fetcher import RETRYABLE, PoliteFetcher
 from sources.base import domain_of
 
 MAX_EXTRA_PAGES = 5
@@ -53,6 +53,7 @@ class SiteData:
     ok: bool = False
     https: bool = False
     final_url: str = ""
+    error: str = ""  # acilamadiysa neden: conn|ssl|timeout|captcha|status:403|robots...
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -166,10 +167,31 @@ def classify_links(soup: BeautifulSoup, base_url: str, site_domain: str) -> dict
     return found
 
 
+def candidate_urls(website: str) -> list[str]:
+    """Ana sayfa icin denenecek adresler: verilen, https/http degisimi, www ekli/eksik (en fazla 4)."""
+    w = website.strip()
+    if "://" not in w:
+        w = "https://" + w
+    p = urlparse(w)
+    host = p.netloc
+    alt_host = host[4:] if host.startswith("www.") else "www." + host
+    out = [w]
+    for scheme, h, pth in (("https", host, "/"), ("https", alt_host, "/"), ("http", host, "/"), ("http", alt_host, "/")):
+        u = f"{scheme}://{h}{pth}"
+        if u.rstrip("/") not in {x.rstrip("/") for x in out}:
+            out.append(u)
+    return out[:5]
+
+
 def crawl_site(fetcher: PoliteFetcher, website: str) -> SiteData:
     data = SiteData(website=website)
-    resp = fetcher.get(website)
+    resp = None
+    for url in candidate_urls(website):
+        resp = fetcher.get(url)
+        if resp is not None or fetcher.last_error not in RETRYABLE:
+            break  # basarili ya da engel (robots/captcha/403): baska varyant deneme, saygi goster
     if resp is None:
+        data.error = fetcher.last_error or "unknown"
         return data
     data.ok = True
     final_url = resp.url

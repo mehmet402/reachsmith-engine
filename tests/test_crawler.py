@@ -45,3 +45,42 @@ def test_crawl_site_unreachable():
 def test_robots_5xx_blocks_all():
     responses.add(responses.GET, "https://x.com/robots.txt", status=503)
     assert PoliteFetcher(delay=0).get("https://x.com") is None
+
+
+def test_candidate_urls():
+    from crawler.site import candidate_urls
+    assert candidate_urls("https://acme.com") == ["https://acme.com", "https://www.acme.com/", "http://acme.com/", "http://www.acme.com/"]
+    assert candidate_urls("www.acme.com/phoenix/")[0] == "https://www.acme.com/phoenix/"
+    assert "https://www.acme.com/" in candidate_urls("www.acme.com/phoenix/")
+
+
+@responses.activate
+def test_crawl_falls_back_to_www_on_conn_error():
+    import requests
+    responses.add(responses.GET, "https://acme.com/robots.txt", body=requests.ConnectionError("x"))
+    responses.add(responses.GET, "https://acme.com", body=requests.ConnectionError("x"))
+    responses.add(responses.GET, "https://www.acme.com/robots.txt", status=404)
+    responses.add(responses.GET, "https://www.acme.com/", body="<p>hi info@acme.com</p>", content_type="text/html")
+    responses.add(responses.GET, "https://www.acme.com/contact", status=404)
+    responses.add(responses.GET, "https://www.acme.com/about", status=404)
+    responses.add(responses.GET, "https://www.acme.com/team", status=404)
+    data = crawl_site(PoliteFetcher(delay=0), "https://acme.com")
+    assert data.ok and "info@acme.com" in data.emails and data.error == ""
+
+
+@responses.activate
+def test_captcha_is_not_bypassed():
+    responses.add(responses.GET, "https://cap.com/robots.txt", status=404)
+    responses.add(responses.GET, "https://cap.com", status=202, content_type="text/html",
+                  body='<meta http-equiv="refresh" content="0;/.well-known/sgcaptcha/?r=%2F">')
+    data = crawl_site(PoliteFetcher(delay=0), "https://cap.com")
+    assert not data.ok and data.error == "captcha"
+    assert not any("www.cap.com" in c.request.url for c in responses.calls)  # engelde varyant denenmez
+
+
+@responses.activate
+def test_403_reason_recorded():
+    responses.add(responses.GET, "https://blk.com/robots.txt", status=404)
+    responses.add(responses.GET, "https://blk.com", status=403, content_type="text/html", body="no")
+    data = crawl_site(PoliteFetcher(delay=0), "https://blk.com")
+    assert data.error == "status:403" and len([c for c in responses.calls if "robots" not in c.request.url]) == 1

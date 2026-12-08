@@ -50,6 +50,7 @@ class RunStats:
     emails_by_source: Counter = field(default_factory=Counter)
     errors: int = 0
     robots_blocked: int = 0
+    crawl_fail: Counter = field(default_factory=Counter)  # acilamayan site nedenleri
     cost_places: float = 0.0
     cost_verify: float = 0.0
     csv_rows: int = 0
@@ -218,6 +219,8 @@ def process_company(ctx: Ctx, src: SrcCompany, places_share: float, known_chain:
 
     stats.processed += 1
     stats.crawl_ok += site.ok
+    if not site.ok:
+        stats.crawl_fail[getattr(site, "error", "") or "unknown"] += 1
     stats.chains += bool(chain_reason)
     stats.names_found += bool(dm.first_name)
     stats.decision_makers_yes += dm.icp_fit == "yes"
@@ -386,7 +389,8 @@ def format_summary(stats: RunStats) -> str:
         f"Calisma #{stats.run_id}",
         f"  Bulunan firma: {stats.found} | tekrar: {stats.duplicates} (kaynagi birlestirilen: {stats.merged}) | "
         f"exclude: {stats.excluded} | zincir: {stats.chains} | islenen: {stats.processed} | hata: {stats.errors}",
-        f"  Site acilan: {stats.crawl_ok} | robots.txt engeli: {stats.robots_blocked}",
+        f"  Site acilan: {stats.crawl_ok} | robots.txt engeli: {stats.robots_blocked}"
+        + (f" | acilamama nedenleri: {dict(stats.crawl_fail.most_common())}" if stats.crawl_fail else ""),
         f"  Isim bulunan: {stats.names_found} ({stats.names_found / n:.0%}) | karar verici 'yes': {stats.decision_makers_yes}",
         f"  E-postasi olan firma: {stats.with_email} ({stats.with_email / n:.0%})",
         f"  E-postalar durum: {dict(stats.emails_by_status)} | kaynak: {dict(stats.emails_by_source)}",
