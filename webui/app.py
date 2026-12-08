@@ -184,7 +184,9 @@ def create_app(db_url: str | None = None, runner: JobRunner | None = None, root:
         return {"nav": request.endpoint}
 
     def form_ctx(values: dict | None = None, errors=None, needs_confirm=None):
-        return {"profiles": list_profiles(profiles_dir), "sources": sorted(REGISTRY), "verifiers": VERIFIERS,
+        with sf() as s:
+            recent = list_runs(s, 5)
+        return {"recent": recent, "profiles": list_profiles(profiles_dir), "sources": sorted(REGISTRY), "verifiers": VERIFIERS,
                 "default_verifier": config.VERIFIER, "v": values or {}, "errors": errors or [],
                 "needs_confirm": needs_confirm or [], "busy": runner.busy(),
                 "keys": {"Google Places": bool(config.GOOGLE_PLACES_API_KEY),

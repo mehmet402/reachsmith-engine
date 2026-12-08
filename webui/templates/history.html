@@ -2,28 +2,35 @@
 {% block body %}
 <div class="kicker">Çalıştırma geçmişi</div>
 <h1>Geç<span class="g">miş</span></h1>
-<p class="lead">Her satır bir çalıştırma. Lead tablosunu açmak ve CSV / Excel indirmek için satıra tıkla.</p>
+<p class="lead">Her satır bir çalıştırma. Lead tablosunu açmak, CSV / Excel indirmek için <b>Aç</b>’a bas.</p>
 {% if not runs %}
-<div class="card">Henüz çalıştırma yok. <a href="{{ url_for('index') }}">İlk aramayı başlat →</a></div>
+<div class="card empty">
+  <div class="venn-mini"><i></i><i></i></div>
+  <h3>Henüz <span class="g">çalıştırma yok</span></h3>
+  <p>İlk aramayı başlattığında sonuçlar burada listelenir.</p>
+  <a class="btn btn-primary" href="{{ url_for('index') }}">İlk aramayı başlat →</a>
+</div>
 {% else %}
+<div class="table-card"><div class="table-scroll">
 <table>
   <thead><tr><th>#</th><th>Tarih</th><th>Niş / konum</th><th>Profil</th><th>Kaynak</th><th class="num">Bulunan</th><th class="num">İşlenen</th><th class="num">E-posta</th><th class="num">Maliyet</th><th></th></tr></thead>
   <tbody>
   {% for r in runs %}
   <tr>
     <td class="mono">{{ r.id }}</td>
-    <td class="small">{{ r.started_at.strftime('%Y-%m-%d %H:%M') if r.started_at else '-' }}</td>
-    <td><b>{{ r.niche }}</b><br><span class="small">{{ r.location }}</span></td>
-    <td class="small">{{ r.profile or '-' }}</td>
-    <td><span class="pill">{{ r.source }}</span></td>
+    <td class="small">{{ r.started_at.strftime('%d.%m.%Y %H:%M') if r.started_at else '-' }}</td>
+    <td class="company"><b>{{ r.niche }}</b><span class="small">{{ r.location }}</span></td>
+    <td class="small">{{ r.profile or '—' }}</td>
+    <td><span class="pill plain">{{ r.source }}</span></td>
     <td class="num">{{ r.found if r.found is not none else '-' }}</td>
     <td class="num">{{ r.processed if r.processed is not none else '-' }}</td>
     <td class="num"><b>{{ r.emails_count if r.emails_count is not none else '-' }}</b></td>
     <td class="num mono">{{ '$%.4f' % r.cost_usd if r.cost_usd is not none else '-' }}</td>
-    <td><a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=r.id) }}">Aç</a></td>
+    <td class="num"><a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=r.id) }}">Aç</a></td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
+</div></div>
 {% endif %}
 {% endblock %}

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block body %}
 <div class="kicker">{{ 'Tahmin · hiçbir istek atılmaz' if job.kind == 'tahmin' else 'Çalıştırma' }}</div>
-<h2 lang="en" style="font-size:44px;margin-top:0">{{ job.title }}</h2>
-<p id="state" class="small">Çalışıyor… Bu sayfayı açık tutabilirsin, kayıt kendiliğinden güncellenir.</p>
+<h1 lang="en" style="font-size:clamp(36px,5vw,56px)">{{ job.title }}</h1>
+<div class="status-line" style="margin-top:20px"><span class="dot" id="dot"></span><span id="state" class="small">Çalışıyor… Bu sayfayı açık tutabilirsin, kayıt kendiliğinden güncellenir.</span></div>
 <pre class="log" id="log">Başlatılıyor…</pre>
-<div class="btns" id="after" style="display:none">
+<div class="btns" id="after" style="display:none;margin-top:20px">
   {% if job.kind == 'tahmin' %}
   <form method="post" action="{{ url_for('start') }}" id="runform">
     {% set a = job.argv %}
@@ -19,7 +19,7 @@
   </form>
   <a class="btn btn-ghost" href="{{ url_for('index') }}">Ayarları değiştir</a>
   {% else %}
-  <a class="btn btn-primary" href="{{ url_for('history') }}">Sonuçları gör</a>
+  <a class="btn btn-primary" href="{{ url_for('history') }}">Sonuçları gör →</a>
   <a class="btn btn-ghost" href="{{ url_for('index') }}">Yeni arama</a>
   {% endif %}
 </div>
@@ -32,6 +32,7 @@ async function tick() {
   log.scrollTop = log.scrollHeight;
   if (d.done) {
     document.getElementById('state').textContent = d.rc === 0 ? 'Bitti.' : 'Hata ile bitti (kod ' + d.rc + '). Yukarıdaki kayda bak.';
+    document.getElementById('dot').className = 'dot ' + (d.rc === 0 ? 'done' : 'fail');
     document.getElementById('after').style.display = 'flex';
   } else setTimeout(tick, 1500);
 }

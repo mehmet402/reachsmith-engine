@@ -1,44 +1,59 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="kicker">Çalıştırma #{{ run.id }} · {{ run.started_at.strftime('%Y-%m-%d %H:%M') if run.started_at else '' }} · {{ run.source }}</div>
-<h2 lang="en" style="font-size:52px;margin-top:0">{{ run.niche }}<br><span class="g">{{ run.location }}</span></h2>
-<div class="stats">
-  <div class="stat"><span class="label">Bulunan</span><b>{{ run.found if run.found is not none else '-' }}</b></div>
+<div class="kicker">Çalıştırma #{{ run.id }} · {{ run.started_at.strftime('%d.%m.%Y %H:%M') if run.started_at else '' }} · {{ run.source }}{{ ' · ' + run.profile if run.profile }}</div>
+<h1 lang="en">{{ run.niche }}<br><span class="g">{{ run.location }}</span></h1>
+{% set named = rows|selectattr('first_name')|list|length %}
+<div class="stats" style="margin-top:28px">
+  <div class="stat"><span class="label">Bulunan firma</span><b>{{ run.found if run.found is not none else '-' }}</b></div>
   <div class="stat"><span class="label">İşlenen</span><b>{{ run.processed if run.processed is not none else '-' }}</b></div>
-  <div class="stat"><span class="label">Tablodaki e-posta</span><b>{{ rows|length }}</b></div>
-  <div class="stat"><span class="label">Kişi adı olan</span><b>{{ rows|selectattr('first_name')|list|length }}</b></div>
-  <div class="stat"><span class="label">Maliyet</span><b>{{ '$%.2f' % run.cost_usd if run.cost_usd is not none else '-' }}</b></div>
+  <div class="stat accent"><span class="label">E-posta</span><b>{{ rows|length }}</b></div>
+  <div class="stat"><span class="label">Kişi adı olan</span><b>{{ named }}</b></div>
+  <div class="stat"><span class="label">Toplam maliyet</span><b>{{ '$%.2f' % run.cost_usd if run.cost_usd is not none else '-' }}</b></div>
 </div>
-<div class="btns" style="margin-bottom:18px">
-  <a class="btn btn-primary" href="{{ url_for('download', run_id=run.id, fmt='xlsx') }}">Excel indir</a>
-  <a class="btn btn-ghost" href="{{ url_for('download', run_id=run.id, fmt='csv') }}">CSV indir (Instantly)</a>
-  {% if only_dm %}<a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=run.id) }}">Tümünü göster</a>
-  {% else %}<a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=run.id, karar=1) }}">Yalnız kişi adı olanlar</a>{% endif %}
-  <form method="post" action="{{ url_for('exclude_run', run_id=run.id) }}" style="display:inline" onsubmit="return confirm('Bu çalıştırmadaki tüm firmalar hariç tutma listesine eklensin mi? Sonraki aramalarda çıkmazlar.')"><button class="btn-ghost btn-sm">Bu firmaları hariç tut</button></form>
-  {% if not hepsi %}<a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=run.id, hepsi=1) }}">Geçersizleri de göster</a>{% endif %}
+
+<div class="card" style="padding:18px 22px;margin-bottom:20px">
+  <div class="btns" style="margin:0;justify-content:space-between">
+    <div class="btns" style="margin:0">
+      <a class="btn btn-primary" href="{{ url_for('download', run_id=run.id, fmt='xlsx') }}">↓ Excel</a>
+      <a class="btn btn-dark" href="{{ url_for('download', run_id=run.id, fmt='csv') }}">↓ CSV (Instantly)</a>
+    </div>
+    <div class="btns" style="margin:0">
+      {% if only_dm %}<a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=run.id) }}">Tümünü göster</a>
+      {% else %}<a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=run.id, karar=1) }}">Yalnız kişi adı olanlar</a>{% endif %}
+      {% if not hepsi %}<a class="btn btn-ghost btn-sm" href="{{ url_for('run_page', run_id=run.id, hepsi=1) }}">Geçersizleri de göster</a>{% endif %}
+      <form method="post" action="{{ url_for('exclude_run', run_id=run.id) }}" style="display:inline" onsubmit="return confirm('Bu çalıştırmadaki tüm firmalar hariç tutma listesine eklensin mi? Sonraki aramalarda çıkmazlar.')"><button class="btn-ghost btn-sm">Bu firmaları hariç tut</button></form>
+    </div>
+  </div>
 </div>
-<p class="small">Skora göre sıralı (yüksek skor = daha iyi aday). İndirilen dosyalar geçersiz e-postaları içermez.</p>
+
 {% if not rows %}
-<div class="card">Bu çalıştırmada tabloya girecek e-posta yok.</div>
+<div class="card empty">
+  <div class="venn-mini"><i></i><i></i></div>
+  <h3>Tabloya girecek <span class="g">e-posta yok</span></h3>
+  <p>Bu çalıştırmada geçerli e-posta bulunamadı. Daha büyük bir firma sayısıyla ya da başka bir şehirde tekrar dene.</p>
+  <a class="btn btn-primary" href="{{ url_for('index') }}">Yeni arama →</a>
+</div>
 {% else %}
-<div style="overflow-x:auto">
+<p class="small">Skora göre sıralı: yüksek skor daha iyi aday demek. İndirilen dosyalar geçersiz e-postaları içermez.</p>
+<div class="table-card"><div class="table-scroll">
 <table>
   <thead><tr><th class="num">Skor</th><th>Firma</th><th>Kişi</th><th>E-posta</th><th>Durum</th><th>Telefon</th><th>Şehir</th><th>En güçlü sinyal</th></tr></thead>
   <tbody>
   {% for r in rows %}
+  {% set sc = r.score|float %}
   <tr>
-    <td class="num"><span class="score">{{ '%.0f' % (r.score|float) }}</span></td>
-    <td><b>{{ r.company_name }}</b><br><a class="small" href="{{ r.website }}" target="_blank" rel="noopener">{{ r.domain }}</a>{% if r.is_chain %} <span class="pill">zincir</span>{% endif %}</td>
-    <td>{% if r.first_name %}{{ r.first_name }} {{ r.last_name }}<br><span class="small">{{ r.title }}</span>{% else %}<span class="small">—</span>{% endif %}</td>
+    <td class="num"><span class="score {{ 'hi' if sc >= 50 else 'mid' if sc >= 25 }}">{{ '%.0f' % sc }}</span></td>
+    <td class="company"><b>{{ r.company_name }}</b><a class="small" href="{{ r.website }}" target="_blank" rel="noopener">{{ r.domain }}</a>{% if r.is_chain %} <span class="pill plain">zincir</span>{% endif %}</td>
+    <td>{% if r.first_name %}<b>{{ r.first_name }} {{ r.last_name }}</b><br><span class="small">{{ r.title }}</span>{% else %}<span class="muted-dash">—</span>{% endif %}</td>
     <td class="mono">{{ r.email }}<br><span class="small">{{ 'siteden' if r.email_source == 'website' else 'kalıptan' if r.email_source == 'pattern' else r.email_source }}</span></td>
     <td><span class="pill {{ r.email_status }}">{{ r.email_status }}</span></td>
-    <td class="small">{{ r.phone }}</td>
+    <td class="small" style="white-space:nowrap">{{ r.phone or '—' }}</td>
     <td class="small">{{ r.city }}{{ ', ' + r.state if r.state }}</td>
-    <td class="small">{{ r.top_signal }}</td>
+    <td class="small" style="min-width:220px">{{ r.top_signal or '—' }}</td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
-</div>
+</div></div>
 {% endif %}
 {% endblock %}

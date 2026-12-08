@@ -8,7 +8,7 @@
 <div class="stats">{% for name, ok in keys.items() %}<span class="pill {{ 'on' if ok else 'off' }}">{{ name }}: {{ 'var' if ok else 'yok' }}</span>{% endfor %}</div>
 <p class="small">Varsayılan doğrulayıcı: <b>{{ verifier }}</b></p>
 <h2>Bu ayki <span class="g">kullanım</span></h2>
-<table>
+<div class="table-card"><table>
   <thead><tr><th>Servis</th><th class="num">Bu ay</th><th class="num">Aylık sınır</th><th class="num">Ücretsiz kota</th><th class="num">Bugün</th></tr></thead>
   <tbody>
   {% for s in services %}
@@ -16,10 +16,10 @@
       <td class="num">{{ '%s / %s' % (s.day, s.day_limit) if s.day is not none else '-' }}</td></tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div>
 <h2>Harcama <span class="g">korumaları</span></h2>
-<table>
+<div class="table-card"><table class="kv">
   {% for k, v in limits.items() %}<tr><td>{{ k }}</td><td class="num mono">{{ v }}</td></tr>{% endfor %}
-</table>
+</table></div>
 <p class="small">Sınıra ulaşıldığında araç durur ya da kalan adresleri “unverified” bırakır; asla sınırı aşmaz.</p>
 {% endblock %}

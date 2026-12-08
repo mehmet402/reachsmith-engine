@@ -1,8 +1,17 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="kicker">Lead motoru · yerel</div>
-<h1>Doğru firmaları<br><span class="g">bul.</span></h1>
-<p class="lead">Bir sektör ve şehir seç. Önce <b>Tahmin et</b> ile ne kadar istek ve kredi harcanacağını gör, sonra <b>Çalıştır</b> de. Sonuçlar Geçmiş sayfasına düşer.</p>
+<section class="hero">
+  <div>
+    <div class="kicker">Lead motoru · B2B hizmet şirketleri</div>
+    <h1>Doğru firmaları<br>bul. Karar vericiye<br><span class="g">ulaş.</span></h1>
+    <p class="lead">Bir sektör ve şehir seç. Önce <b>Tahmin et</b> ile kaç istek ve kredi harcanacağını gör, sonra <b>Çalıştır</b>. Sonuçlar skora göre sıralı olarak Geçmiş’e düşer.</p>
+  </div>
+  <div class="venn" aria-hidden="true">
+    <div class="c c1">Sen</div>
+    <div class="c c2">Sıradaki<br>müşterin</div>
+    <div class="note hand">↖ bulduğumuz lead</div>
+  </div>
+</section>
 
 {% if busy %}<div class="msg warn">Şu an bir çalıştırma sürüyor: <a href="{{ url_for('job_page', job_id=busy.id) }}">{{ busy.title }}</a>. Yeni bir çalıştırma için bitmesini bekle.</div>{% endif %}
 {% if request.args.get('kaydedildi') %}<div class="msg ok">“{{ request.args.get('kaydedildi') }}” profili kaydedildi ve seçildi.</div>{% endif %}
@@ -10,9 +19,10 @@
 
 <div class="grid2">
 <form class="card" method="post" action="{{ url_for('start') }}">
+  <div class="card-head"><h3>Yeni <span class="g">arama</span></h3><span class="small">Denemeler için 10–20 firma yeterli</span></div>
   {% if needs_confirm %}
   <div class="msg warn">
-    <b>Bu çalıştırma ücretli servis kullanacak:</b>
+    <b>Bu çalıştırma ücretli servis kullanabilir:</b>
     <ul>{% for r in needs_confirm %}<li>{{ r }}</li>{% endfor %}</ul>
     Önce “Tahmin et” ile maliyeti gör. Devam etmek istiyorsan aşağıdaki onay kutusunu işaretle ve tekrar “Çalıştır” de.
   </div>
@@ -20,9 +30,9 @@
 
   <div class="row">
     <div>
-      <label class="label" for="profile">Hazır profil (isteğe bağlı)</label>
+      <label class="label" for="profile">Hazır profil</label>
       <select id="profile" name="profile">
-        <option value="">— profil yok, aşağıyı doldur —</option>
+        <option value="">— yok, aşağıyı doldur —</option>
         {% for p in profiles %}<option value="{{ p }}" {{ 'selected' if v.get('profile') == p }}>{{ p }}</option>{% endfor %}
       </select>
     </div>
@@ -33,7 +43,7 @@
   </div>
   <div class="row">
     <div>
-      <label class="label" for="niche">Niş / sektör</label>
+      <label class="label" for="niche">Niş / sektör (İngilizce)</label>
       <input type="text" id="niche" name="niche" placeholder="commercial cleaning" value="{{ v.get('niche','') }}">
     </div>
     <div>
@@ -46,51 +56,62 @@
       <label class="label" for="source">Firma kaynağı</label>
       <select id="source" name="source">
         <option value="">varsayılan (osm, ücretsiz)</option>
-        {% for s in sources %}<option value="{{ s }}" {{ 'selected' if v.get('source') == s }}>{{ s }}{{ ' (ücretsiz)' if s == 'osm' else ' (ücretli olabilir)' }}</option>{% endfor %}
+        {% for s in sources %}<option value="{{ s }}" {{ 'selected' if v.get('source') == s }}>{{ s }}{{ ' — ücretsiz' if s == 'osm' else ' — ücretsiz kota, sonra ücretli' }}</option>{% endfor %}
       </select>
     </div>
     <div>
       <label class="label" for="verifier">E-posta doğrulama</label>
       <select id="verifier" name="verifier">
-        <option value="">varsayılan (.env: {{ default_verifier }})</option>
+        <option value="">varsayılan ({{ default_verifier }})</option>
         {% for s in verifiers %}<option value="{{ s }}" {{ 'selected' if v.get('verifier') == s }}>{{ s }}</option>{% endfor %}
       </select>
     </div>
   </div>
   <label class="check"><input type="checkbox" name="include_chains" value="1" {{ 'checked' if v.get('include_chains') }}> <span>Zincir / franchise firmaları da dahil et <span class="small">(varsayılan: hariç)</span></span></label>
   {% if needs_confirm %}
-  <label class="check"><input type="checkbox" name="confirm_paid" value="1"> <span><b>Ücretli servis kullanılmasını onaylıyorum.</b></span></label>
+  <label class="check" style="background:var(--warn-bg)"><input type="checkbox" name="confirm_paid" value="1"> <span><b>Ücretli servis kullanılmasını onaylıyorum.</b></span></label>
   {% endif %}
   <div class="btns">
-    <button class="btn-primary" name="action" value="tahmin">Tahmin et (ücretsiz)</button>
-    <button class="btn-ghost" name="action" value="calistir">Çalıştır</button>
+    <button class="btn-primary" name="action" value="tahmin">Tahmin et · ücretsiz</button>
+    <button class="btn-dark" name="action" value="calistir">Çalıştır →</button>
   </div>
-  <details style="margin-top:14px"><summary class="label" style="cursor:pointer">Bu ayarları profil olarak kaydet</summary>
-    <div class="row" style="margin-top:10px">
-      <input type="text" name="profile_name" placeholder="orn. denver_hukuk" value="{{ v.get('profile_name','') }}">
-      <button class="btn-ghost btn-sm" name="action" value="profil">Profili kaydet</button>
+  <hr class="divider">
+  <details><summary class="label" style="cursor:pointer;margin:0">Bu ayarları profil olarak kaydet</summary>
+    <div class="row" style="margin:12px 0 0">
+      <input type="text" name="profile_name" placeholder="örn. denver_hukuk" value="{{ v.get('profile_name','') }}">
+      <div><button class="btn-ghost btn-sm" name="action" value="profil">Profili kaydet</button></div>
     </div>
   </details>
-  <p class="small">Geliştirme sırasında 10–20 firma ile dene. Her şehir ayrı bir çalıştırma olarak kaydedilir.</p>
 </form>
 
 <div>
-  <div class="card">
-    <span class="label">API anahtarları (.env)</span>
-    <div class="stats" style="margin:4px 0 0">
-      {% for name, ok in keys.items() %}<span class="pill {{ 'on' if ok else 'off' }}">{{ name }}: {{ 'var' if ok else 'yok' }}</span>{% endfor %}
-    </div>
-    <p class="small">Anahtar yoksa o servis kapalıdır. Kaynak <b>osm</b> ve doğrulama <b>free</b> ile her şey ücretsiz çalışır (e-postalar yalnız MX ile kontrol edilir).</p>
+  <div class="card dark">
+    <span class="label">Son çalıştırmalar</span>
+    {% if recent %}
+    <ul class="mini-list">
+      {% for r in recent %}
+      <li><a href="{{ url_for('run_page', run_id=r.id) }}">#{{ r.id }} · {{ r.niche }} · {{ r.location }}</a><span class="mono">{{ r.emails_count if r.emails_count is not none else '-' }} e-posta</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="small" style="color:#9FB1A7;margin:0">Henüz çalıştırma yok. İlk aramanı soldan başlat.</p>
+    {% endif %}
   </div>
-  <div class="card" style="margin-top:16px">
-    <span class="label">Kısaca</span>
-    <ol class="small" style="padding-left:18px;margin:0">
-      <li>Profil seç ya da niş + şehir yaz.</li>
-      <li><b>Tahmin et</b>: hiçbir istek atılmaz.</li>
-      <li><b>Çalıştır</b>: firmalar bulunur, siteler taranır.</li>
-      <li>Geçmiş’ten tabloyu aç, CSV / Excel indir.</li>
+  <div class="card">
+    <span class="label">API anahtarları</span>
+    <div class="tags">
+      {% for name, ok in keys.items() %}<span class="pill {{ 'on' if ok else 'off' }}">{{ name }}</span>{% endfor %}
+    </div>
+    <p class="small" style="margin-bottom:0">Yeşil olanlar <code>.env</code> dosyasında tanımlı. Kaynak <b>osm</b> ve doğrulama <b>free</b> ile her şey ücretsiz çalışır.</p>
+  </div>
+  <div class="card">
+    <span class="label">Dört adımda</span>
+    <ol class="steps small">
+      <li><b>Tanımla</b>Profil seç ya da niş + şehir yaz.</li>
+      <li><b>Tahmin et</b>Hiçbir istek atılmaz.</li>
+      <li><b>Çalıştır</b>Firmalar bulunur, siteler taranır.</li>
+      <li style="padding-bottom:0"><b>İndir</b>Geçmiş’ten CSV / Excel al.</li>
     </ol>
-    <p class="small"><a href="{{ url_for('howto') }}">Ayrıntılı anlatım →</a></p>
   </div>
 </div>
 </div>
