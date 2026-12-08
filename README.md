@@ -18,6 +18,7 @@ Copy-Item .env.example .env          # sonra .env'i düzenle
 ```
 
 ## Web arayüzü (yerel)
+En kolayı: proje klasöründeki **`baslat.bat`** dosyasına çift tıkla (tarayıcı kendiliğinden açılır; kapatmak için siyah pencereyi kapat). Ya da PowerShell ile:
 Komut satırı yerine tarayıcıdan kullanmak için:
 
 ```powershell

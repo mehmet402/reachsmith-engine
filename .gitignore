@@ -16,3 +16,5 @@ exclude.csv
 .claude/settings.local.json
 .cache/
 cache/
+apollo/
+*.xls
